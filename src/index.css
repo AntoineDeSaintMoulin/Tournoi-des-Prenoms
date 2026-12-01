@@ -138,3 +138,9 @@ button:not(:disabled):active {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Hauteur max des fenêtres modales : tient dans l'écran du téléphone (barre d'adresse comprise) */
+.modal-max-h {
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+}

@@ -617,11 +617,11 @@ useEffect(() => {
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
             placeholder={`Donnez votre avis au nom de ${currentUser.name}...`}
-            className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-amber-400 focus:outline-none"
+            className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-amber-400 focus:outline-none"
           />
           <button
             type="submit"
-            className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 text-sm"
+            className="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 text-sm"
           >
             <Send className="w-4 h-4" /> Poster
           </button>
