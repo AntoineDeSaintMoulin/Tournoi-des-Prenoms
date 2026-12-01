@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Matchup } from '../types';
 import { useTournament } from '../context/TournamentContext';
 import { calculateOdds, calculatePotentialPayout, formatOdds, formatPoints } from '../utils/odds';
@@ -7,15 +7,36 @@ import { Trophy, Swords, Volume2, Coins, CheckCircle2, Heart, Calendar, X } from
 interface MatchDetailsModalProps {
   matchup: Matchup | null;
   onClose: () => void;
+  startEditing?: boolean;
 }
 
-export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, onClose }) => {
+export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, onClose, startEditing = false }) => {
   const { placeBet, changeBet, bets, currentUser, toggleParentFavorite } = useTournament();
   const [selectedNameId, setSelectedNameId] = useState<string | null>(null);
   const [betAmount, setBetAmount] = useState<number>(100);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isEditingBet, setIsEditingBet] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // À chaque ouverture : on repart d'un état propre, ou directement en modification du pari
+  useEffect(() => {
+    setMessage(null);
+    setIsSubmitting(false);
+    const existing =
+      matchup && currentUser
+        ? bets.find((b) => b.matchupId === matchup.id && b.userId === currentUser.id && b.status === 'active')
+        : undefined;
+    if (startEditing && existing) {
+      setSelectedNameId(existing.chosenNameId);
+      setBetAmount(existing.pointsBet);
+      setIsEditingBet(true);
+    } else {
+      setSelectedNameId(null);
+      setBetAmount(100);
+      setIsEditingBet(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchup?.id, startEditing]);
 
   if (!matchup) return null;
 

@@ -1,14 +1,16 @@
 import React from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { formatOdds, formatPoints } from '../utils/odds';
-import { Coins, CheckCircle2, XCircle, Clock, X } from 'lucide-react';
+import { Matchup } from '../types';
+import { Coins, CheckCircle2, XCircle, Clock, X, Pencil } from 'lucide-react';
 
 interface BetsHistoryModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onEditBet?: (matchup: Matchup) => void;
 }
 
-export const BetsHistoryModal: React.FC<BetsHistoryModalProps> = ({ isOpen, onClose }) => {
+export const BetsHistoryModal: React.FC<BetsHistoryModalProps> = ({ isOpen, onClose, onEditBet }) => {
   const { bets, currentUser, matchups } = useTournament();
 
   if (!isOpen) return null;
@@ -60,11 +62,12 @@ export const BetsHistoryModal: React.FC<BetsHistoryModalProps> = ({ isOpen, onCl
           ) : (
             userBets.map((bet) => {
               const match = matchups.find((m) => m.id === bet.matchupId);
+              const canEdit = bet.status === 'active' && match?.status === 'live' && !!onEditBet;
 
               return (
                 <div
                   key={bet.id}
-                  className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4"
+                  className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
                 >
                   <div>
                     <div className="flex items-center gap-2 mb-1">
@@ -72,6 +75,17 @@ export const BetsHistoryModal: React.FC<BetsHistoryModalProps> = ({ isOpen, onCl
                         Match #{match?.dayNumber || bet.dayBet}
                       </span>
                       <span className="text-sm font-black text-amber-300">{bet.chosenName}</span>
+                      {canEdit && match && (
+                        <button
+                          type="button"
+                          onClick={() => onEditBet!(match)}
+                          aria-label="Modifier ce pari"
+                          title="Modifier ce pari"
+                          className="p-1.5 -m-1 rounded-lg text-slate-500 hover:text-amber-300 hover:bg-slate-800 transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                     <div className="text-xs text-slate-400">
                       Mise : <strong className="text-slate-200">{bet.pointsBet} PTS</strong> à la cote de{' '}

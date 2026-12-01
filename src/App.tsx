@@ -22,6 +22,8 @@ function AppContent() {
   const [showBetsHistory, setShowBetsHistory] = useState<boolean>(false);
   const [showCreateUser, setShowCreateUser] = useState<boolean>(false);
   const [selectedMatchup, setSelectedMatchup] = useState<Matchup | null>(null);
+  // Ouvre la fenêtre du match directement en mode "modifier mon pari" (depuis Mes Paris)
+  const [editBetOnOpen, setEditBetOnOpen] = useState<boolean>(false);
   const [returningName, setReturningName] = useState<string>('');
   const [returningPassword, setReturningPassword] = useState<string>('');
   const [returningPasswordVisible, setReturningPasswordVisible] = useState<boolean>(false);
@@ -180,6 +182,11 @@ function AppContent() {
       <BetsHistoryModal
         isOpen={showBetsHistory}
         onClose={() => setShowBetsHistory(false)}
+        onEditBet={(matchup) => {
+          setShowBetsHistory(false);
+          setEditBetOnOpen(true);
+          setSelectedMatchup(matchup);
+        }}
       />
       <CreateUserModal
         isOpen={showCreateUser}
@@ -187,7 +194,11 @@ function AppContent() {
       />
       <MatchDetailsModal
         matchup={selectedMatchup}
-        onClose={() => setSelectedMatchup(null)}
+        startEditing={editBetOnOpen}
+        onClose={() => {
+          setSelectedMatchup(null);
+          setEditBetOnOpen(false);
+        }}
       />
       <WinnerTrophyModal />
     </div>
