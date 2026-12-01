@@ -87,8 +87,8 @@ export const FunAwards: React.FC = () => {
         stat: `${Math.round(flambeur.value)} PTS misés en moyenne par pari`,
       },
       {
-        emoji: '🐢',
-        title: 'Le Bas de Laine',
+        emoji: '🛟',
+        title: 'Ceinture et Bretelles',
         description: 'Le parieur qui prend le moins de risques',
         winners: prudent.winners,
         stat: `${Math.round(prudent.value)} PTS misés en moyenne par pari`,
@@ -122,8 +122,8 @@ export const FunAwards: React.FC = () => {
         stat: plural(irma.value, 'pari gagné', 'paris gagnés'),
       },
       {
-        emoji: '🙈',
-        title: 'La Boule de Cristal Fêlée',
+        emoji: '🐈‍⬛',
+        title: 'Le Chat Noir',
         description: 'Le parieur qui a le plus de mauvaises réponses',
         winners: felee.winners,
         stat: plural(felee.value, 'pari perdu', 'paris perdus'),
