@@ -97,6 +97,9 @@ export const Leaderboard: React.FC = () => {
         )}
       </div>
 
+      {/* Trophées fun : sous le podium, au-dessus du classement */}
+      <FunAwards />
+
       {/* FULL LEADERBOARD TABLE */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
         <div className="p-4 bg-slate-950 border-b border-slate-800 font-bold text-xs text-slate-400 uppercase tracking-wider flex items-center justify-between">
@@ -145,9 +148,6 @@ export const Leaderboard: React.FC = () => {
           })}
         </div>
       </div>
-
-      {/* Trophées fun */}
-      <FunAwards />
     </div>
   );
 };

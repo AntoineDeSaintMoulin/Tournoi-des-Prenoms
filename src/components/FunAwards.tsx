@@ -101,8 +101,8 @@ export const FunAwards: React.FC = () => {
         stat: plural(pipelette.value, 'commentaire', 'commentaires'),
       },
       {
-        emoji: '⏰',
-        title: 'Minuit Moins Une',
+        emoji: '🐇',
+        title: 'Le Lapin Blanc',
         description: 'Le parieur qui attend toujours la dernière minute pour parier',
         winners: lastMinute.winners,
         stat: `Parie en moyenne à ${formatTime(lastMinute.value)}`,
