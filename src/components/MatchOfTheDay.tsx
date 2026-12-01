@@ -100,12 +100,17 @@ useEffect(() => {
     : undefined;
   const isBettingOpen = currentMatchup.status === 'live';
   const showBetForm = isBettingOpen && (!myBet || isEditingBet);
-  // Date d'ouverture des paris : 1 match par jour à partir du 15 décembre 2026 à minuit
-  const openingDate = new Date(2026, 11, 14 + currentMatchup.dayNumber).toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  // Ouverture des paris : 1 match par jour, le match 1 ouvre à minuit dans la nuit du 14 au 15 décembre 2026
+  const betDay = new Date(2026, 11, 14 + currentMatchup.dayNumber); // journée de paris
+  const eveDay = new Date(2026, 11, 13 + currentMatchup.dayNumber); // veille (début de la nuit d'ouverture)
+  const weekday = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long' });
+  const dayNum = (d: Date) => (d.getDate() === 1 ? '1er' : String(d.getDate()));
+  const month = (d: Date) => d.toLocaleDateString('fr-FR', { month: 'long' });
+  const openingNight =
+    eveDay.getMonth() === betDay.getMonth()
+      ? `${weekday(eveDay)} ${dayNum(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`
+      : `${weekday(eveDay)} ${dayNum(eveDay)} ${month(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`;
+  const bettingDay = `${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`;
   const availablePoints = (currentUser?.points ?? 0) + (isEditingBet && myBet ? myBet.pointsBet : 0);
 
   const handleStartChangeBet = () => {
@@ -416,7 +421,8 @@ useEffect(() => {
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm flex items-center gap-3">
             <Clock className="w-5 h-5 shrink-0 text-amber-400" />
             <span>
-              Les paris pour ce match ouvriront le <strong>{openingDate} à minuit</strong>.
+              Les paris pour ce match ouvriront <strong>à minuit, dans la nuit du {openingNight}</strong> (heure de Paris).
+              Vous pourrez parier toute la journée du {bettingDay}, jusqu'à minuit.
             </span>
           </div>
         )}
