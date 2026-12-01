@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
-import { Shield, Play, Calendar, X, RotateCcw } from 'lucide-react';
+import { Shield, Play, Calendar, X, RotateCcw, GitBranch, ChevronDown } from 'lucide-react';
+import { ProjectedBracket } from './ProjectedBracket';
 import { useBirthDate } from '../utils/useBirthDate';
 
 
@@ -16,6 +17,7 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
   const [savingChoice, setSavingChoice] = useState<boolean>(false);
   const [choiceMsg, setChoiceMsg] = useState<string>('');
   const [closing, setClosing] = useState<boolean>(false);
+  const [showProjection, setShowProjection] = useState<boolean>(false);
 
   // Repart de zéro à chaque nouveau match
   useEffect(() => {
@@ -222,6 +224,30 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
               <Play className="w-3.5 h-3.5" />
               {closing ? 'Clôture en cours…' : `Clôturer le Jour #${currentDay} maintenant (sans attendre minuit)`}
             </button>
+          )}
+        </div>
+
+        {/* Arbre avec les vainqueurs prévus */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl">
+          <button
+            type="button"
+            onClick={() => setShowProjection((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 p-4 text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <GitBranch className="w-4 h-4 text-amber-400" />
+              Arbre avec les gagnants prévus
+            </span>
+            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showProjection ? 'rotate-180' : ''}`} />
+          </button>
+          {showProjection && (
+            <div className="px-4 pb-4 space-y-3">
+              <p className="text-[11px] text-slate-500">
+                Visible uniquement dans l'Espace Parents. Matchs joués : vrai résultat. Matchs à venir : ton classement, ou le choix manuel
+                du match en cours.
+              </p>
+              <ProjectedBracket />
+            </div>
           )}
         </div>
 
