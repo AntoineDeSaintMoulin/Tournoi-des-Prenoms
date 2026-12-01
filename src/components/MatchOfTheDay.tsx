@@ -110,7 +110,6 @@ useEffect(() => {
     eveDay.getMonth() === betDay.getMonth()
       ? `${weekday(eveDay)} ${dayNum(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`
       : `${weekday(eveDay)} ${dayNum(eveDay)} ${month(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`;
-  const bettingDay = `${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`;
   const availablePoints = (currentUser?.points ?? 0) + (isEditingBet && myBet ? myBet.pointsBet : 0);
 
   const handleStartChangeBet = () => {
@@ -421,8 +420,7 @@ useEffect(() => {
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm flex items-center gap-3">
             <Clock className="w-5 h-5 shrink-0 text-amber-400" />
             <span>
-              Les paris pour ce match ouvriront <strong>à minuit, dans la nuit du {openingNight}</strong> (heure de Paris).
-              Vous pourrez parier toute la journée du {bettingDay}, jusqu'à minuit.
+              Les paris pour ce match ouvriront <strong>à minuit, dans la nuit du {openingNight}</strong>.
             </span>
           </div>
         )}
