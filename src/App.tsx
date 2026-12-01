@@ -142,7 +142,7 @@ function AppContent() {
           <TournamentBracket onSelectMatchup={(matchup) => setSelectedMatchup(matchup)} />
         )}
         {activeTab === 'leaderboard' && (
-          <Leaderboard onOpenCreateUser={() => setShowCreateUser(true)} />
+          <Leaderboard />
         )}
         {activeTab === 'catalog' && <NamesCatalog />}
         {activeTab === 'rules' && <GameRules />}

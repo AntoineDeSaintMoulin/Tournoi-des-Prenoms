@@ -2,13 +2,10 @@ import React from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { formatPoints } from '../utils/odds';
 import { Avatar } from './Avatar';
-import { Trophy, Medal, Award, UserPlus, TrendingUp, Coins, Target } from 'lucide-react';
+import { Trophy, Medal, Award } from 'lucide-react';
+import { FunAwards } from './FunAwards';
 
-interface LeaderboardProps {
-  onOpenCreateUser: () => void;
-}
-
-export const Leaderboard: React.FC<LeaderboardProps> = ({ onOpenCreateUser }) => {
+export const Leaderboard: React.FC = () => {
   const { users } = useTournament();
 
   // Sort users by points descending
@@ -21,7 +18,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onOpenCreateUser }) =>
   return (
     <div className="max-w-5xl mx-auto space-y-8 pb-12">
       {/* Title Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-xl flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20">
             <Trophy className="w-7 h-7" />
@@ -33,13 +30,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onOpenCreateUser }) =>
             </p>
           </div>
         </div>
-
-        <button
-          onClick={onOpenCreateUser}
-          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2"
-        >
-          <UserPlus className="w-4 h-4" /> Rejoindre le Classement
-        </button>
       </div>
 
       {/* TOP 3 PODIUM */}
@@ -155,6 +145,9 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onOpenCreateUser }) =>
           })}
         </div>
       </div>
+
+      {/* Trophées fun */}
+      <FunAwards />
     </div>
   );
 };
