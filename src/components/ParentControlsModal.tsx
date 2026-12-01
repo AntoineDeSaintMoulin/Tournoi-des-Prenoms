@@ -11,13 +11,15 @@ interface ParentControlsModalProps {
 }
 
 export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen, onClose }) => {
-  const { currentDay, currentMatchup, matchups, advanceToNextDay, resetTournament, currentUser } = useTournament();
+  const { currentDay, currentMatchup, matchups, advanceToNextDay, setParentChoice, resetTournament, currentUser } = useTournament();
 
-  const [selectedWinnerId, setSelectedWinnerId] = useState<string | null>(null);
+  const [savingChoice, setSavingChoice] = useState<boolean>(false);
+  const [choiceMsg, setChoiceMsg] = useState<string>('');
+  const [closing, setClosing] = useState<boolean>(false);
 
   // Repart de zéro à chaque nouveau match
   useEffect(() => {
-    setSelectedWinnerId(null);
+    setChoiceMsg('');
   }, [currentMatchup?.id]);
 
 
@@ -56,10 +58,35 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
     );
   }
 
+  // Vainqueur prévu pour minuit : choix manuel d'un parent, sinon le mieux classé
+  const isLive = currentMatchup?.status === 'live';
+  const nameA = currentMatchup?.nameA ?? null;
+  const nameB = currentMatchup?.nameB ?? null;
+  const rankedWinner =
+    nameA && nameB ? ((nameA.parentRank ?? 999) <= (nameB.parentRank ?? 999) ? nameA : nameB) : null;
+  const manualChoice =
+    currentMatchup?.parentChoiceId && [nameA?.id, nameB?.id].includes(currentMatchup.parentChoiceId)
+      ? currentMatchup.parentChoiceId
+      : null;
+  const plannedWinnerId = manualChoice ?? rankedWinner?.id ?? null;
+  const plannedWinner = [nameA, nameB].find((n) => n?.id === plannedWinnerId) ?? null;
+
+  const handleChooseWinner = async (nameId: string) => {
+    if (!currentMatchup || savingChoice) return;
+    setSavingChoice(true);
+    // Choisir le mieux classé revient à suivre le classement : on efface le choix manuel
+    const res = await setParentChoice(currentMatchup.id, nameId === rankedWinner?.id ? null : nameId);
+    setSavingChoice(false);
+    setChoiceMsg(res.success ? 'Choix enregistré ✓' : `Erreur : ${res.message}`);
+    setTimeout(() => setChoiceMsg(''), 3000);
+  };
+
   const handleCloseDay = async () => {
-    if (!selectedWinnerId) return;
-    await advanceToNextDay(selectedWinnerId);
-    setSelectedWinnerId(null);
+    if (!plannedWinnerId || closing) return;
+    if (!confirm(`Clôturer le match maintenant avec ${plannedWinner?.name} vainqueur, sans attendre minuit ?`)) return;
+    setClosing(true);
+    await advanceToNextDay(plannedWinnerId);
+    setClosing(false);
   };
   
   const handleReset = async () => {
@@ -144,40 +171,58 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
             </div>
           )}
 
-                   {/* Choix du vainqueur puis clôture */}
-          {currentMatchup && currentMatchup.nameA && currentMatchup.nameB && (
-            <div className="pt-2">
-              <div className="text-[11px] font-bold text-slate-400 mb-2">
-                👑 1. Choisis le vainqueur officiel :
+          {/* Avant l'ouverture du tournoi */}
+          {!isLive && !matchups.some((m) => m.status === 'completed') && (
+            <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl">
+              Le tournoi démarre automatiquement le 15 décembre à minuit. Ensuite, chaque soir à minuit, le match du jour
+              est clôturé et le suivant s'ouvre.
+            </div>
+          )}
+
+          {/* Vainqueur du jour : appliqué automatiquement à minuit */}
+          {isLive && nameA && nameB && (
+            <div className="pt-2 space-y-2">
+              <div className="text-[11px] font-bold text-slate-400">
+                👑 Vainqueur du jour — appliqué automatiquement à minuit :
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {[currentMatchup.nameA, currentMatchup.nameB].map((n) => (
+                {[nameA, nameB].map((n) => (
                   <button
                     key={n.id}
-                    onClick={() => setSelectedWinnerId(n.id)}
-                    className={`border text-xs font-bold py-2 rounded-xl transition-all ${
-                      selectedWinnerId === n.id
+                    onClick={() => handleChooseWinner(n.id)}
+                    disabled={savingChoice}
+                    className={`border text-xs font-bold py-2.5 rounded-xl transition-all disabled:opacity-60 ${
+                      plannedWinnerId === n.id
                         ? 'bg-amber-500 border-amber-400 text-slate-950'
                         : 'bg-slate-900 border-slate-800 text-slate-200 hover:border-amber-400 hover:text-amber-300'
                     }`}
                   >
                     {n.name}
+                    {n.parentRank != null && (
+                      <span className="block text-[10px] font-mono opacity-70">classé n°{n.parentRank}</span>
+                    )}
                   </button>
                 ))}
               </div>
+              <p className="text-[10px] text-slate-500">
+                {manualChoice
+                  ? `Choix manuel : ${plannedWinner?.name} gagnera à minuit, même s'il est moins bien classé. Touche ${rankedWinner?.name} pour revenir au classement.`
+                  : `Par défaut, le mieux classé gagne. Touche l'autre prénom pour imposer un autre vainqueur avant minuit.`}
+              </p>
+              {choiceMsg && <p className="text-xs text-emerald-400">{choiceMsg}</p>}
             </div>
           )}
 
-          <button
-            onClick={handleCloseDay}
-            disabled={!selectedWinnerId}
-            className="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-xs py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
-          >
-            <Play className="w-4 h-4 fill-slate-950" />
-            {selectedWinnerId
-              ? `2. Clôturer le Jour #${currentDay}`
-              : `2. Clôturer le Jour #${currentDay} (choisis d'abord un vainqueur)`}
-          </button>
+          {isLive && (
+            <button
+              onClick={handleCloseDay}
+              disabled={!plannedWinnerId || closing}
+              className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 font-bold text-xs py-2.5 rounded-xl transition-all flex items-center justify-center gap-2"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {closing ? 'Clôture en cours…' : `Clôturer le Jour #${currentDay} maintenant (sans attendre minuit)`}
+            </button>
+          )}
         </div>
 
         {/* Zone danger */}

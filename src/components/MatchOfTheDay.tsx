@@ -98,7 +98,14 @@ useEffect(() => {
         (b) => b.matchupId === currentMatchup.id && b.userId === currentUser.id && b.status === 'active'
       )
     : undefined;
-  const showBetForm = !myBet || isEditingBet;
+  const isBettingOpen = currentMatchup.status === 'live';
+  const showBetForm = isBettingOpen && (!myBet || isEditingBet);
+  // Date d'ouverture des paris : 1 match par jour à partir du 15 décembre 2026 à minuit
+  const openingDate = new Date(2026, 11, 14 + currentMatchup.dayNumber).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
   const availablePoints = (currentUser?.points ?? 0) + (isEditingBet && myBet ? myBet.pointsBet : 0);
 
   const handleStartChangeBet = () => {
@@ -404,8 +411,18 @@ useEffect(() => {
           </div>
         </div>
 
+        {/* Paris pas encore ouverts */}
+        {!isBettingOpen && currentMatchup.status === 'upcoming' && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm flex items-center gap-3">
+            <Clock className="w-5 h-5 shrink-0 text-amber-400" />
+            <span>
+              Les paris pour ce match ouvriront le <strong>{openingDate} à minuit</strong>.
+            </span>
+          </div>
+        )}
+
         {/* Pari déjà validé */}
-        {myBet && !isEditingBet && (
+        {isBettingOpen && myBet && !isEditingBet && (
           <div className="space-y-4">
             <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">

@@ -11,6 +11,7 @@ export interface BabyName {
   syllables?: number;
   parentFavorite?: boolean;
   seed: number; // 1-64 seed ranking
+  parentRank?: number | null; // classement secret des parents (1 = préféré), décide du vainqueur par défaut
 }
 
 export interface Matchup {

@@ -21,6 +21,7 @@ interface TournamentContextType {
   placeBet: (matchupId: number, nameId: string, amount: number) => Promise<{ success: boolean; message: string }>;
   changeBet: (matchupId: number, nameId: string, amount: number) => Promise<{ success: boolean; message: string }>;
   advanceToNextDay: (winnerIdOverride?: string) => Promise<void>;
+  setParentChoice: (matchupId: number, nameId: string | null) => Promise<{ success: boolean; message?: string }>;
   addComment: (matchupId: number, text: string, nameId?: string) => Promise<void>;
   toggleParentFavorite: (nameId: string) => Promise<void>;
   resetTournament: () => Promise<void>;
@@ -44,6 +45,7 @@ function mapBabyName(row: any): BabyName {
     syllables: row.syllables || undefined,
     parentFavorite: row.parent_favorite || false,
     seed: row.seed,
+    parentRank: row.parent_rank ?? null,
   };
 }
 
@@ -478,9 +480,25 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const nextDayMatch = matchups.find((m) => m.dayNumber === activeMatchup.dayNumber + 1);
     if (nextDayMatch) {
       await supabase.from('matchups').update({ status: 'live' }).eq('id', nextDayMatch.id);
+      // Heure d'ouverture : la clôture automatique de minuit ne refermera pas ce match le soir même
+      await supabase.from('matchups').update({ opened_at: new Date().toISOString() }).eq('id', nextDayMatch.id);
     }
 
     await fetchAll();
+  };
+
+  // Vainqueur choisi par un parent pour la clôture automatique de minuit (null = suivre le classement)
+  const setParentChoice = async (
+    matchupId: number,
+    nameId: string | null
+  ): Promise<{ success: boolean; message?: string }> => {
+    const { error } = await supabase
+      .from('matchups')
+      .update({ parent_choice_id: nameId })
+      .eq('id', matchupId);
+    if (error) return { success: false, message: error.message };
+    await fetchAll();
+    return { success: true };
   };
 
   const addComment = async (matchupId: number, text: string, nameId?: string) => {
@@ -545,6 +563,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         placeBet,
         changeBet,
         advanceToNextDay,
+        setParentChoice,
         addComment,
         toggleParentFavorite,
         resetTournament,
