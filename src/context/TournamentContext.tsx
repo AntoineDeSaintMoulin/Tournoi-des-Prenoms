@@ -22,6 +22,7 @@ interface TournamentContextType {
   changeBet: (matchupId: number, nameId: string, amount: number) => Promise<{ success: boolean; message: string }>;
   advanceToNextDay: (winnerIdOverride?: string) => Promise<void>;
   setParentChoice: (matchupId: number, nameId: string | null) => Promise<{ success: boolean; message?: string }>;
+  takeSnapshot: (reason: string) => Promise<{ success: boolean; id?: number; message?: string }>;
   addComment: (matchupId: number, text: string, nameId?: string) => Promise<void>;
   toggleParentFavorite: (nameId: string) => Promise<void>;
   resetTournament: () => Promise<void>;
@@ -501,6 +502,15 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { success: true };
   };
 
+  // Photo complète du tournoi enregistrée dans Supabase (table snapshots, illisible depuis l'appli)
+  const takeSnapshot = async (
+    reason: string
+  ): Promise<{ success: boolean; id?: number; message?: string }> => {
+    const { data, error } = await supabase.rpc('take_snapshot', { reason });
+    if (error) return { success: false, message: error.message };
+    return { success: true, id: Number(data) };
+  };
+
   const addComment = async (matchupId: number, text: string, nameId?: string) => {
     if (!text.trim()) return;
     await supabase.from('comments').insert({
@@ -564,6 +574,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         changeBet,
         advanceToNextDay,
         setParentChoice,
+        takeSnapshot,
         addComment,
         toggleParentFavorite,
         resetTournament,

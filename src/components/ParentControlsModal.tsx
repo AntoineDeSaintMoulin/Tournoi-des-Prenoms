@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
-import { Shield, Play, Calendar, X, RotateCcw, GitBranch, ChevronDown } from 'lucide-react';
+import { Shield, Play, Calendar, X, RotateCcw, GitBranch, ChevronDown, Save, Download } from 'lucide-react';
+import { exportBetsCsv, exportCommentsCsv, exportFullJson } from '../utils/exports';
 import { ProjectedBracket } from './ProjectedBracket';
 import { useBirthDate } from '../utils/useBirthDate';
 
@@ -12,7 +13,34 @@ interface ParentControlsModalProps {
 }
 
 export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen, onClose }) => {
-  const { currentDay, currentMatchup, matchups, advanceToNextDay, setParentChoice, resetTournament, currentUser } = useTournament();
+  const {
+    currentDay,
+    currentMatchup,
+    matchups,
+    names,
+    users,
+    bets,
+    comments,
+    advanceToNextDay,
+    setParentChoice,
+    takeSnapshot,
+    resetTournament,
+    currentUser,
+  } = useTournament();
+  const [snapshotMsg, setSnapshotMsg] = useState<string>('');
+  const [savingSnapshot, setSavingSnapshot] = useState<boolean>(false);
+
+  const handleSnapshot = async () => {
+    setSavingSnapshot(true);
+    const res = await takeSnapshot('manuelle (Espace Parents)');
+    setSavingSnapshot(false);
+    setSnapshotMsg(
+      res.success
+        ? `Sauvegarde n°${res.id} enregistrée ✓`
+        : `Erreur : ${res.message}. Le script supabase/sauvegardes.sql a-t-il été lancé ?`
+    );
+    setTimeout(() => setSnapshotMsg(''), 6000);
+  };
 
   const [savingChoice, setSavingChoice] = useState<boolean>(false);
   const [choiceMsg, setChoiceMsg] = useState<string>('');
@@ -102,6 +130,9 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
     );
     if (!secondConfirm) return;
 
+    // Filet de sécurité : photo complète juste avant d'effacer
+    const snap = await takeSnapshot('avant réinitialisation');
+    if (!snap.success && !confirm("La sauvegarde de sécurité a échoué. Réinitialiser quand même, sans sauvegarde ?")) return;
     await resetTournament();
     alert('Tournoi réinitialisé ! Va dans "Gérer les Prénoms" pour régénérer le tableau des matchs.');
     onClose();
@@ -256,6 +287,54 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
               <ProjectedBracket />
             </div>
           )}
+        </div>
+
+        {/* Sauvegardes */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
+            <Save className="w-4 h-4 text-amber-400" />
+            Sauvegardes
+          </div>
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            Tous les paris, changements de pari et commentaires sont enregistrés dans un journal, et une sauvegarde complète du
+            tournoi est faite chaque soir à 23h55. En cas de problème, on peut reprendre le tournoi là où il en était.
+          </p>
+          <button
+            type="button"
+            onClick={handleSnapshot}
+            disabled={savingSnapshot}
+            className="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 font-bold text-xs py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" />
+            {savingSnapshot ? 'Sauvegarde…' : 'Faire une sauvegarde maintenant'}
+          </button>
+          {snapshotMsg && <p className="text-xs text-emerald-400">{snapshotMsg}</p>}
+
+          <div className="text-[11px] font-bold text-slate-400 pt-1">Télécharger une copie sur ton appareil :</div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => exportBetsCsv(bets, users, matchups)}
+              className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Paris ({bets.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => exportCommentsCsv(comments, matchups)}
+              className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Commentaires ({comments.length})
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => exportFullJson({ users, names, matchups, bets, comments })}
+            className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Sauvegarde complète (fichier technique)
+          </button>
+          <p className="text-[10px] text-slate-500">Les fichiers Paris et Commentaires s'ouvrent dans Excel ou Numbers.</p>
         </div>
 
         {/* Zone danger */}
