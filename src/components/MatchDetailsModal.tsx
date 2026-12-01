@@ -10,10 +10,12 @@ interface MatchDetailsModalProps {
 }
 
 export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, onClose }) => {
-  const { placeBet, currentUser, toggleParentFavorite } = useTournament();
+  const { placeBet, changeBet, bets, currentUser, toggleParentFavorite } = useTournament();
   const [selectedNameId, setSelectedNameId] = useState<string | null>(null);
   const [betAmount, setBetAmount] = useState<number>(100);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isEditingBet, setIsEditingBet] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   if (!matchup) return null;
 
@@ -29,20 +31,64 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
     }
   };
 
-  const handleBetSubmit = (e: React.FormEvent) => {
+  // Pari déjà validé par le joueur sur ce match
+  const myBet = currentUser
+    ? bets.find((b) => b.matchupId === id && b.userId === currentUser.id && b.status === 'active')
+    : undefined;
+  const showBetForm = !myBet || isEditingBet;
+  const canSelectName = status === 'live' && showBetForm;
+  const availablePoints = (currentUser?.points ?? 0) + (isEditingBet && myBet ? myBet.pointsBet : 0);
+
+  const handleStartChangeBet = () => {
+    if (!myBet) return;
+    setSelectedNameId(myBet.chosenNameId);
+    setBetAmount(myBet.pointsBet);
+    setMessage(null);
+    setIsEditingBet(true);
+  };
+
+  const handleCancelChangeBet = () => {
+    setIsEditingBet(false);
+    setSelectedNameId(null);
+    setMessage(null);
+  };
+
+  const handleBetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!selectedNameId) {
       setMessage({ type: 'error', text: 'Veuillez sélectionner un prénom.' });
       return;
     }
-    const res = placeBet(id, selectedNameId, betAmount);
-    if (res.success) {
-      setMessage({ type: 'success', text: res.message });
-      setTimeout(() => setMessage(null), 4000);
-    } else {
-      setMessage({ type: 'error', text: res.message });
+    setIsSubmitting(true);
+    try {
+      const res = myBet
+        ? await changeBet(id, selectedNameId, betAmount)
+        : await placeBet(id, selectedNameId, betAmount);
+      if (res.success) {
+        setIsEditingBet(false);
+        setSelectedNameId(null);
+        setMessage({ type: 'success', text: res.message });
+        setTimeout(() => setMessage(null), 4000);
+      } else {
+        setMessage({ type: 'error', text: res.message || 'Le pari n’a pas pu être enregistré.' });
+      }
+    } catch {
+      setMessage({ type: 'error', text: 'Erreur réseau : le pari n’a pas pu être enregistré. Réessaie.' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  const messageBox = message && message.text && (
+    <div
+      className={`p-2.5 rounded-xl text-xs font-medium ${
+        message.type === 'success' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-rose-500/10 text-rose-300'
+      }`}
+    >
+      {message.text}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -72,7 +118,7 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
           {/* Candidate A */}
           {nameA ? (
             <div
-              onClick={() => status === 'live' && setSelectedNameId(nameA.id)}
+              onClick={() => canSelectName && setSelectedNameId(nameA.id)}
               className={`p-4 rounded-2xl border transition-all ${
                 selectedNameId === nameA.id
                   ? 'bg-amber-500/10 border-amber-400 ring-2 ring-amber-400/30'
@@ -124,7 +170,7 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
           {/* Candidate B */}
           {nameB ? (
             <div
-              onClick={() => status === 'live' && setSelectedNameId(nameB.id)}
+              onClick={() => canSelectName && setSelectedNameId(nameB.id)}
               className={`p-4 rounded-2xl border transition-all ${
                 selectedNameId === nameB.id
                   ? 'bg-indigo-500/10 border-indigo-400 ring-2 ring-indigo-400/30'
@@ -174,39 +220,80 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
           )}
         </div>
 
+        {/* Pari déjà validé sur ce match */}
+        {status === 'live' && nameA && nameB && myBet && !isEditingBet && (
+          <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+                <div>
+                  <div className="text-xs text-slate-400">Ton pari est validé :</div>
+                  <div className="text-base font-black text-white">
+                    {myBet.chosenName} — <span className="text-amber-300 font-mono">{formatPoints(myBet.pointsBet)}</span>
+                  </div>
+                  <div className="text-xs text-slate-400 font-mono">
+                    Cote {formatOdds(myBet.oddsAtBetTime)} · Gain potentiel {formatPoints(myBet.potentialPayout)}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleStartChangeBet}
+                className="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition-all"
+              >
+                Changer son pari
+              </button>
+            </div>
+            {messageBox}
+          </div>
+        )}
+
         {/* Betting Form inside Modal if Live */}
-        {status === 'live' && nameA && nameB && (
+        {status === 'live' && nameA && nameB && showBetForm && (
           <form onSubmit={handleBetSubmit} className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-            <div className="text-xs font-bold text-slate-300">Parier sur ce match (Solde : {currentUser.points} PTS)</div>
+            <div className="text-xs font-bold text-slate-300">
+              {isEditingBet ? 'Modifier ton pari' : 'Parier sur ce match'} (Solde : {availablePoints} PTS)
+            </div>
+            {isEditingBet && myBet && (
+              <div className="p-2.5 rounded-xl text-xs bg-amber-500/10 border border-amber-500/30 text-amber-200">
+                Ton ancienne mise ({formatPoints(myBet.pointsBet)} sur {myBet.chosenName}) sera remboursée puis remplacée par la nouvelle.
+              </div>
+            )}
+            {!selectedNameId && (
+              <div className="text-[11px] text-slate-400">Touche un prénom ci-dessus pour le choisir.</div>
+            )}
 
             <div className="flex gap-2">
               <input
                 type="number"
+                inputMode="numeric"
                 min="10"
-                max={currentUser.points}
+                max={availablePoints}
                 value={betAmount}
                 onChange={(e) => setBetAmount(parseInt(e.target.value, 10) || 0)}
-                className="w-32 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-amber-300"
+                className="w-28 bg-slate-900 border border-slate-800 rounded-xl px-3 py-3 text-sm font-mono font-bold text-amber-300"
               />
 
               <button
                 type="submit"
-                disabled={!selectedNameId}
-                className="flex-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-xs py-2 rounded-xl transition-all"
+                disabled={!selectedNameId || betAmount <= 0 || isSubmitting}
+                className="flex-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-sm py-3 rounded-xl transition-all"
               >
-                Parier {betAmount} PTS
+                {isSubmitting ? 'Enregistrement…' : `${isEditingBet ? 'Confirmer le nouveau pari' : 'Parier'} ${betAmount} PTS`}
               </button>
             </div>
 
-            {message && message.text && (
-              <div
-                className={`p-2.5 rounded-xl text-xs font-medium ${
-                  message.type === 'success' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-rose-500/10 text-rose-300'
-                }`}
+            {isEditingBet && (
+              <button
+                type="button"
+                onClick={handleCancelChangeBet}
+                className="w-full text-xs font-semibold text-slate-400 hover:text-slate-200 py-1.5"
               >
-                {message.text}
-              </div>
+                Annuler la modification
+              </button>
             )}
+
+            {messageBox}
           </form>
         )}
       </div>
