@@ -88,7 +88,7 @@ export const FunAwards: React.FC = () => {
       },
       {
         emoji: '🛟',
-        title: 'Ceinture et Bretelles',
+        title: "L'Assurance Tout Risque",
         description: 'Le parieur qui prend le moins de risques',
         winners: prudent.winners,
         stat: `${Math.round(prudent.value)} PTS misés en moyenne par pari`,
