@@ -129,3 +129,12 @@ button:not(:disabled):active {
 @media (prefers-reduced-motion: reduce) {
   .sky-header::before, .sky-header::after, .animate-pop { animation: none; }
 }
+
+/* Barre défilante horizontale sans ascenseur visible (navigation mobile) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

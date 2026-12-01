@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { Matchup } from '../types';
 import { calculateOdds, formatOdds } from '../utils/odds';
@@ -17,7 +17,24 @@ import {
   ZoomIn,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
 } from 'lucide-react';
+
+const MOBILE_QUERY = '(max-width: 639px)';
+
+function useIsMobile(): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches
+  );
+  useEffect(() => {
+    const mql = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setIsMobile(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
 
 interface TournamentBracketProps {
   onSelectMatchup: (matchup: Matchup) => void;
@@ -31,6 +48,13 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const roundPillsRef = useRef<HTMLDivElement>(null);
+  const hasAutoScrolledRef = useRef(false);
+  const isMobile = useIsMobile();
+  // Index de la "diapo" visible dans l'arbre (un tour par écran sur téléphone, + la diapo du vainqueur)
+  const [activeSlide, setActiveSlide] = useState<number>(0);
+  // Sur téléphone, la hauteur de l'arbre suit celle du tour affiché (pas de grand vide sous les tours courts)
+  const [slideHeight, setSlideHeight] = useState<number | undefined>(undefined);
 
   // Labels standards, du plus proche de la finale vers le premier tour.
   // On les attribue en partant de la fin, pour que "Grande Finale" soit toujours
@@ -40,8 +64,8 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
     'Demi-Finales',
     'Quarts de Finale',
     '8ème de Finale',
-    '2e Tour',
-    '1er Tour',
+    '16èmes de Finale',
+    '32èmes de Finale',
   ];
 
   const maxRound = matchups.length > 0 ? Math.max(...matchups.map((m) => m.round)) : 1;
@@ -63,12 +87,45 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
     };
   });
 
-  // Helper to scroll to a specific round column inside the horizontal bracket container
-  const scrollToColumn = (colId: string) => {
-    const el = document.getElementById(colId);
-    if (el && scrollContainerRef.current) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  // Fait défiler l'arbre horizontalement jusqu'à une colonne, sans faire bouger la page verticalement
+  const goToSlide = useCallback((index: number, smooth = true) => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const slides = container.children;
+    const clamped = Math.max(0, Math.min(index, slides.length - 1));
+    const el = slides[clamped] as HTMLElement | undefined;
+    if (!el) return;
+    container.scrollTo({ left: Math.max(0, el.offsetLeft - 8), behavior: smooth ? 'smooth' : 'auto' });
+    setActiveSlide(clamped);
+  }, []);
+
+  // Navigation par boutons : change de tour et remonte en haut du tour si on était descendu dans la liste
+  const navigateTo = (index: number) => {
+    goToSlide(index);
+    const anchor = roundPillsRef.current;
+    if (!anchor) return;
+    const headerHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
+    const top = anchor.getBoundingClientRect().top;
+    if (top < headerHeight) {
+      window.scrollBy({ top: top - headerHeight - 12, behavior: 'smooth' });
     }
+  };
+
+  // Met à jour la diapo active quand l'utilisateur glisse l'arbre du doigt
+  const handleBracketScroll = () => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const slides = Array.from(container.children) as HTMLElement[];
+    let nearest = 0;
+    let bestDist = Infinity;
+    slides.forEach((s, i) => {
+      const dist = Math.abs(s.offsetLeft - 8 - container.scrollLeft);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = i;
+      }
+    });
+    if (nearest !== activeSlide) setActiveSlide(nearest);
   };
 
   // Get final match & winner if present
@@ -92,33 +149,105 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
 
   // Scope rounds to display in bracket tree based on bracketScope filter
   // (relatif à maxRound, pour fonctionner avec n'importe quelle taille de tableau)
+  // Sur téléphone on montre toujours tous les tours : on navigue tour par tour
   const visibleRounds = roundsInfo.filter((r) => {
+    if (isMobile) return true;
     if (bracketScope === 'r16') return r.number >= maxRound - 3; // 8èmes onwards (ou tout si moins de tours)
     if (bracketScope === 'finals') return r.number >= maxRound - 2; // Quarts, Demis, Finale
     return true; // 'all'
   });
+  const slideCount = visibleRounds.length + 1; // + la diapo du vainqueur
+  const activeSlideLabel =
+    activeSlide < visibleRounds.length ? visibleRounds[activeSlide]?.label : 'Vainqueur';
+
+  // À l'ouverture, on se place directement sur le tour du match en cours
+  const liveRound = matchups.find((m) => m.status === 'live')?.round;
+  useEffect(() => {
+    if (hasAutoScrolledRef.current || !liveRound || viewMode !== 'bracket') return;
+    const idx = visibleRounds.findIndex((r) => r.number === liveRound);
+    if (idx < 0) return;
+    hasAutoScrolledRef.current = true;
+    setSelectedRoundTab(liveRound);
+    requestAnimationFrame(() => goToSlide(idx, false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveRound, viewMode, goToSlide]);
+
+  // Recherche : on saute au tour le plus avancé où apparaît le prénom
+  useEffect(() => {
+    if (viewMode !== 'bracket' || searchQuery.trim().length < 2) return;
+    const q = searchQuery.trim().toLowerCase();
+    let target = -1;
+    visibleRounds.forEach((r, i) => {
+      const found = matchups.some(
+        (m) =>
+          m.round === r.number &&
+          ((m.nameA?.name.toLowerCase().includes(q) ?? false) ||
+            (m.nameB?.name.toLowerCase().includes(q) ?? false))
+      );
+      if (found) target = i;
+    });
+    if (target >= 0) goToSlide(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, viewMode]);
+
+  useEffect(() => {
+    if (!isMobile) {
+      setSlideHeight(undefined);
+      return;
+    }
+    const el = scrollContainerRef.current?.children[activeSlide] as HTMLElement | undefined;
+    if (el) setSlideHeight(el.offsetHeight + 32); // + padding haut/bas du conteneur
+  }, [activeSlide, isMobile, matchups, viewMode]);
+
+  // Garde la pastille du tour actif visible dans la barre des tours (téléphone)
+  useEffect(() => {
+    const row = roundPillsRef.current;
+    const pill = row?.children[activeSlide] as HTMLElement | undefined;
+    if (!row || !pill) return;
+    row.scrollTo({ left: pill.offsetLeft - row.clientWidth / 2 + pill.clientWidth / 2, behavior: 'smooth' });
+  }, [activeSlide]);
+
+  // En revenant sur la vue arbre (depuis la vue par tours), on retrouve le tour où on était
+  const prevViewModeRef = useRef(viewMode);
+  useEffect(() => {
+    const prev = prevViewModeRef.current;
+    prevViewModeRef.current = viewMode;
+    if (viewMode === 'bracket' && prev !== 'bracket') {
+      requestAnimationFrame(() => goToSlide(activeSlide, false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode]);
+
+  // Quand on change de portée sur ordinateur, on revient au début
+  const prevScopeRef = useRef(bracketScope);
+  useEffect(() => {
+    if (prevScopeRef.current === bracketScope) return;
+    prevScopeRef.current = bracketScope;
+    if (!isMobile) goToSlide(0, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bracketScope]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-16">
+    <div className={`max-w-7xl mx-auto space-y-4 sm:space-y-6 ${viewMode === 'bracket' ? 'pb-28 sm:pb-16' : 'pb-16'}`}>
       {/* Top Controls & Header Bar */}
-      <div className="bg-[#142a5a] border border-[#2b4f95] rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+      <div className="bg-[#142a5a] border border-[#2b4f95] rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#ffc61a]/5 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 relative z-10">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 border border-[#ffc61a] bg-[#1a3369] flex items-center justify-center rotate-45 shadow-xl shadow-[#ffc61a]/10">
+            <div className="hidden sm:flex w-12 h-12 shrink-0 border border-[#ffc61a] bg-[#1a3369] items-center justify-center rotate-45 shadow-xl shadow-[#ffc61a]/10">
               <Trophy className="w-6 h-6 text-[#ffc61a] -rotate-45" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-serif tracking-wide text-[#ffffff] uppercase font-bold">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-serif tracking-wide text-[#ffffff] uppercase font-bold">
                   Arbre du Tournoi
                 </h2>
                 <span className="bg-[#ffc61a]/20 border border-[#ffc61a]/40 text-[#ffc61a] text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full">
                   {matchups.length} Duels • {maxRound} Tours
                 </span>
               </div>
-              <p className="text-xs text-[#86a6e0] mt-1 font-sans">
+              <p className="hidden sm:block text-xs text-[#86a6e0] mt-1 font-sans">
                 Tableau complet à élimination directe. Cliquez sur un duel pour consulter les votes et placer vos paris.
               </p>
             </div>
@@ -147,10 +276,10 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
             </div>
 
             {/* View Mode Switcher */}
-            <div className="flex items-center bg-[#0c1c40] border border-[#2b4f95] p-1 rounded-xl">
+            <div className="flex w-full sm:w-auto items-center bg-[#0c1c40] border border-[#2b4f95] p-1 rounded-xl">
               <button
                 onClick={() => setViewMode('bracket')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`flex-1 sm:flex-none justify-center px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   viewMode === 'bracket'
                     ? 'bg-[#ffc61a] text-black shadow-lg shadow-[#ffc61a]/20'
                     : 'text-[#86a6e0] hover:text-[#e6efff]'
@@ -161,7 +290,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
               </button>
               <button
                 onClick={() => setViewMode('cards')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`flex-1 sm:flex-none justify-center px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   viewMode === 'cards'
                     ? 'bg-[#ffc61a] text-black shadow-lg shadow-[#ffc61a]/20'
                     : 'text-[#86a6e0] hover:text-[#e6efff]'
@@ -176,7 +305,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
 
         {/* Sub-bar for Bracket View options: Scope filter & Quick scroll jump */}
         {viewMode === 'bracket' && (
-          <div className="mt-6 pt-4 border-t border-[#2b4f95] flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="hidden mt-6 pt-4 border-t border-[#2b4f95] sm:flex flex-wrap items-center justify-between gap-4 text-xs">
             {/* Scope zoom filters */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] uppercase tracking-widest text-[#86a6e0] font-mono">
@@ -219,10 +348,10 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
               <span className="text-[10px] uppercase tracking-widest text-[#86a6e0] font-mono mr-1">
                 Aller à :
               </span>
-              {roundsInfo.map((r) => (
+              {visibleRounds.map((r, i) => (
                 <button
                   key={r.number}
-                  onClick={() => scrollToColumn(r.id)}
+                  onClick={() => goToSlide(i)}
                   className="px-2.5 py-1 bg-[#1a3369] hover:bg-[#2b4f95] border border-[#2b4f95] hover:border-[#ffc61a] text-[10px] uppercase tracking-wider text-[#e6efff] rounded-md transition-all whitespace-nowrap"
                 >
                   {r.label}
@@ -237,8 +366,8 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
       {/* VIEW MODE 1: VISUAL BRACKET TREE / TABLEAU INTERACTIF      */}
       {/* ========================================================= */}
       {viewMode === 'bracket' && (
-        <div className="bg-[#142a5a] border border-[#2b4f95] rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden relative">
-          <div className="flex items-center justify-between text-[11px] text-[#86a6e0] uppercase tracking-widest pb-3 mb-4 border-b border-[#2b4f95] font-mono">
+        <div className="bg-[#142a5a] border border-[#2b4f95] rounded-3xl p-3 sm:p-6 shadow-2xl overflow-hidden relative">
+          <div className="hidden sm:flex items-center justify-between text-[11px] text-[#86a6e0] uppercase tracking-widest pb-3 mb-4 border-b border-[#2b4f95] font-mono">
             <span className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#ffc61a]" />
               Faites défiler horizontalement pour parcourir le tableau complet
@@ -246,12 +375,58 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
             <span>{visibleRounds.length} Tours affichés</span>
           </div>
 
+          {/* Barre des tours (téléphone) */}
+          <div className="sm:hidden mb-3">
+            <div ref={roundPillsRef} className="relative flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {visibleRounds.map((r, i) => {
+                const roundMatches = matchups.filter((m) => m.round === r.number);
+                const done = roundMatches.filter((m) => m.status === 'completed').length;
+                const hasLive = roundMatches.some((m) => m.status === 'live');
+                const isActive = activeSlide === i;
+                return (
+                  <button
+                    key={r.number}
+                    onClick={() => navigateTo(i)}
+                    className={`relative shrink-0 px-3 py-2 rounded-xl border text-left transition-all ${
+                      isActive
+                        ? 'bg-[#ffc61a] border-[#ffc61a] text-black'
+                        : 'bg-[#0c1c40] border-[#2b4f95] text-[#e6efff]'
+                    }`}
+                  >
+                    {hasLive && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400" />
+                    )}
+                    <div className="text-xs font-bold whitespace-nowrap">{r.label}</div>
+                    <div className={`text-[10px] font-mono ${isActive ? 'text-black/70' : 'text-[#86a6e0]'}`}>
+                      {done}/{r.count} terminés
+                    </div>
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => navigateTo(visibleRounds.length)}
+                className={`shrink-0 px-3 py-2 rounded-xl border flex items-center gap-1.5 transition-all ${
+                  activeSlide === visibleRounds.length
+                    ? 'bg-[#ffc61a] border-[#ffc61a] text-black'
+                    : 'bg-[#0c1c40] border-[#2b4f95] text-[#ffc61a]'
+                }`}
+              >
+                <Trophy className="w-4 h-4" />
+                <span className="text-xs font-bold whitespace-nowrap">Vainqueur</span>
+              </button>
+            </div>
+            <p className="text-[10px] text-[#86a6e0] font-mono text-center mt-2">
+              Glisse vers la gauche ou la droite pour changer de tour
+            </p>
+          </div>
+
           {/* Horizontal Scrollable Bracket Canvas */}
           <div
             ref={scrollContainerRef}
-            className="overflow-x-auto custom-bracket-scroll pb-6 pt-2"
+            onScroll={handleBracketScroll}
+            style={slideHeight ? { height: slideHeight } : undefined}
+            className="relative flex items-start sm:items-stretch gap-4 sm:gap-8 overflow-x-auto overflow-y-hidden sm:overflow-y-visible snap-x snap-mandatory sm:snap-none custom-bracket-scroll pb-6 pt-2 sm:px-2"
           >
-            <div className="inline-flex gap-8 min-w-max items-stretch px-2">
               {visibleRounds.map((roundObj) => {
                 const roundMatches = matchups.filter((m) => m.round === roundObj.number);
 
@@ -259,10 +434,10 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                   <div
                     key={roundObj.number}
                     id={roundObj.id}
-                    className="w-64 sm:w-72 flex flex-col shrink-0"
+                    className="w-full sm:w-72 flex flex-col shrink-0 snap-start"
                   >
                     {/* Column Header */}
-                    <div className="mb-6 p-3 bg-[#142a5a] border-b-2 border-[#ffc61a] text-center rounded-t-xl shadow-md">
+                    <div className="hidden sm:block mb-6 p-3 bg-[#142a5a] border-b-2 border-[#ffc61a] text-center rounded-t-xl shadow-md">
                       <span className="text-[10px] uppercase tracking-widest text-[#ffc61a] font-mono font-bold block">
                         {roundObj.badge}
                       </span>
@@ -275,7 +450,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                     </div>
 
                     {/* Round Matchup Stack */}
-                    <div className="flex-1 flex flex-col justify-around gap-6 py-2">
+                    <div className="flex-1 flex flex-col sm:justify-around gap-3 sm:gap-6 py-1 sm:py-2">
                       {roundMatches.map((matchup, idx) => {
                         const isEvenPair = idx % 2 === 0;
                         const isLive = matchup.status === 'live';
@@ -293,7 +468,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                           <div
                             key={matchup.id}
                             className={`relative transition-all duration-300 ${
-                              isEvenPair && roundObj.number < 6 ? 'mb-2' : ''
+                              isEvenPair && roundObj.number < 6 ? 'sm:mb-2' : ''
                             }`}
                           >
                             {/* Matchup Box */}
@@ -417,7 +592,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
               })}
 
               {/* Final Winner Champion Trophy Node */}
-              <div className="w-64 sm:w-72 flex flex-col shrink-0 justify-center">
+              <div className="w-full sm:w-72 flex flex-col shrink-0 justify-center snap-start">
                 <div className="bg-gradient-to-b from-[#1a3369] via-[#142a5a] to-[#0c1c40] border-2 border-[#ffc61a] rounded-3xl p-6 text-center shadow-2xl space-y-4 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-[#ffc61a]/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -457,7 +632,32 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                   )}
                 </div>
               </div>
+          </div>
+
+          {/* Barre de navigation flottante (téléphone) */}
+          <div className="sm:hidden fixed bottom-4 inset-x-4 z-30 flex items-center gap-2 bg-[#0c1c40]/95 backdrop-blur-md border border-[#2b4f95] rounded-2xl p-2 shadow-2xl">
+            <button
+              onClick={() => navigateTo(activeSlide - 1)}
+              disabled={activeSlide === 0}
+              aria-label="Tour précédent"
+              className="w-11 h-11 shrink-0 rounded-xl bg-[#1a3369] border border-[#2b4f95] text-[#ffc61a] flex items-center justify-center disabled:opacity-30"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="flex-1 text-center min-w-0">
+              <div className="text-sm font-serif font-bold text-white uppercase truncate">{activeSlideLabel}</div>
+              <div className="text-[10px] font-mono text-[#86a6e0]">
+                {activeSlide + 1} / {slideCount}
+              </div>
             </div>
+            <button
+              onClick={() => navigateTo(activeSlide + 1)}
+              disabled={activeSlide >= slideCount - 1}
+              aria-label="Tour suivant"
+              className="w-11 h-11 shrink-0 rounded-xl bg-[#1a3369] border border-[#2b4f95] text-[#ffc61a] flex items-center justify-center disabled:opacity-30"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}
@@ -468,7 +668,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
       {viewMode === 'cards' && (
         <div className="space-y-6">
           {/* Round Navigation Tabs */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="flex overflow-x-auto no-scrollbar gap-2 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible">
             {roundsInfo.map((r) => {
               const isActive = selectedRoundTab === r.number;
               const roundMatches = matchups.filter((m) => m.round === r.number);
@@ -478,7 +678,7 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                 <button
                   key={r.number}
                   onClick={() => setSelectedRoundTab(r.number)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                  className={`shrink-0 min-w-[8.5rem] sm:min-w-0 p-3 sm:p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
                     isActive
                       ? 'bg-[#ffc61a] text-black border-[#ffc61a] font-bold shadow-xl shadow-[#ffc61a]/20'
                       : 'bg-[#142a5a] hover:bg-[#142a5a] border-[#2b4f95] text-[#e6efff]'
