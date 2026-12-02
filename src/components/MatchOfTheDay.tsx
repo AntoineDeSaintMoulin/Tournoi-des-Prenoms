@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Flame,
   Trophy,
+  Lock,
 } from 'lucide-react';
 
 export const MatchOfTheDay: React.FC = () => {
@@ -44,6 +45,12 @@ export const MatchOfTheDay: React.FC = () => {
   const [betMessage, setBetMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [commentText, setCommentText] = useState<string>('');
   const [isEditingBet, setIsEditingBet] = useState<boolean>(false);
+  // Horloge pour le compte à rebours avant l'ouverture des paris
+  const [now, setNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
 useEffect(() => {
   setSelectedNameId(null);
@@ -110,6 +117,20 @@ useEffect(() => {
     eveDay.getMonth() === betDay.getMonth()
       ? `${weekday(eveDay)} ${dayNum(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`
       : `${weekday(eveDay)} ${dayNum(eveDay)} ${month(eveDay)} au ${weekday(betDay)} ${dayNum(betDay)} ${month(betDay)}`;
+  // Ouverture = minuit heure de Paris (23:00 UTC la veille, heure d'hiver)
+  const openingAt = Date.UTC(2026, 11, 13 + currentMatchup.dayNumber, 23, 0);
+  const isNotYetOpen = !isBettingOpen && currentMatchup.status === 'upcoming';
+  const countdown = (() => {
+    const ms = openingAt - now;
+    if (ms <= 0) return "Ouverture imminente…";
+    const totalMin = Math.floor(ms / 60000);
+    const d = Math.floor(totalMin / 1440);
+    const h = Math.floor((totalMin % 1440) / 60);
+    const m = totalMin % 60;
+    if (d > 0) return `Ouverture dans ${d} jour${d > 1 ? 's' : ''} et ${h} h`;
+    if (h > 0) return `Ouverture dans ${h} h ${String(m).padStart(2, '0')}`;
+    return `Ouverture dans ${m} min`;
+  })();
   const availablePoints = (currentUser?.points ?? 0) + (isEditingBet && myBet ? myBet.pointsBet : 0);
 
   const handleStartChangeBet = () => {
@@ -182,15 +203,40 @@ useEffect(() => {
           </div>
         </div>
 
+        {/* Match pas encore ouvert : bandeau bien visible */}
+        {isNotYetOpen && (
+          <div className="relative mb-5 sm:mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-2 border-amber-500/60 flex items-start gap-3 sm:gap-4">
+            <div className="w-11 h-11 shrink-0 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/30">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                Paris pas encore ouverts
+              </div>
+              <div className="text-base sm:text-lg font-black text-white leading-snug">
+                Le match {currentMatchup.dayNumber} démarre à minuit, dans la nuit du {openingNight}.
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 whitespace-nowrap bg-slate-950/60 border border-amber-500/30 rounded-full px-2.5 py-1">
+                <Clock className="w-3.5 h-3.5" />
+                {countdown}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* VERSUS DUAL STAGE */}
         <div className="grid grid-cols-1 lg:grid-cols-11 gap-3 sm:gap-6 items-center">
           {/* CANDIDATE A */}
           <div
-            onClick={() => setSelectedNameId(nameA.id)}
-            className={`cursor-pointer group relative bg-slate-900/90 hover:bg-slate-850 border-2 transition-all duration-300 lg:col-span-5 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden ${
+            onClick={() => showBetForm && setSelectedNameId(nameA.id)}
+            className={`group relative bg-slate-900/90 border-2 transition-all duration-300 lg:col-span-5 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden ${
+              showBetForm ? 'cursor-pointer hover:bg-slate-850' : 'cursor-default'
+            } ${
               selectedNameId === nameA.id
                 ? 'border-amber-400 bg-amber-500/5 shadow-amber-500/10 ring-2 ring-amber-400/30'
-                : 'border-slate-800 hover:border-slate-700'
+                : showBetForm
+                ? 'border-slate-800 hover:border-slate-700'
+                : 'border-slate-800'
             }`}
           >
             {/* Seed badge & Parent favorite button */}
@@ -287,11 +333,15 @@ useEffect(() => {
 
           {/* CANDIDATE B */}
           <div
-            onClick={() => setSelectedNameId(nameB.id)}
-            className={`cursor-pointer group relative bg-slate-900/90 hover:bg-slate-850 border-2 transition-all duration-300 lg:col-span-5 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden ${
+            onClick={() => showBetForm && setSelectedNameId(nameB.id)}
+            className={`group relative bg-slate-900/90 border-2 transition-all duration-300 lg:col-span-5 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden ${
+              showBetForm ? 'cursor-pointer hover:bg-slate-850' : 'cursor-default'
+            } ${
               selectedNameId === nameB.id
                 ? 'border-amber-400 bg-amber-500/5 shadow-amber-500/10 ring-2 ring-amber-400/30'
-                : 'border-slate-800 hover:border-slate-700'
+                : showBetForm
+                ? 'border-slate-800 hover:border-slate-700'
+                : 'border-slate-800'
             }`}
           >
             {/* Seed badge & Parent favorite button */}
@@ -410,7 +460,9 @@ useEffect(() => {
           <div>
             <h3 className="text-lg font-bold text-white">Coupon de Pari — Match #{currentDay}</h3>
             <p className="text-xs text-slate-400">
-              Choisissez un prénom, indiquez votre mise en points et validez votre prono !
+              {isNotYetOpen
+                ? 'Le coupon sera disponible dès l’ouverture du match, à minuit.'
+                : 'Choisissez un prénom, indiquez votre mise en points et validez votre prono !'}
             </p>
           </div>
         </div>
@@ -418,7 +470,7 @@ useEffect(() => {
         {/* Paris pas encore ouverts */}
         {!isBettingOpen && currentMatchup.status === 'upcoming' && (
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm flex items-center gap-3">
-            <Clock className="w-5 h-5 shrink-0 text-amber-400" />
+            <Lock className="w-5 h-5 shrink-0 text-amber-400" />
             <span>
               Les paris pour ce match ouvriront <strong>à minuit, dans la nuit du {openingNight}</strong>.
             </span>
