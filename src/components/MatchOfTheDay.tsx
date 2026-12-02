@@ -8,7 +8,6 @@ import { BabyName } from '../types';
 import {
   Swords,
   Volume2,
-  Heart,
   Coins,
   CheckCircle2,
   Sparkles,
@@ -36,7 +35,6 @@ export const MatchOfTheDay: React.FC = () => {
     advanceToNextDay,
     comments,
     addComment,
-    toggleParentFavorite,
   } = useTournament();
 
   const [selectedNameId, setSelectedNameId] = useState<string | null>(null);
@@ -239,26 +237,11 @@ useEffect(() => {
                 : 'border-slate-800'
             }`}
           >
-            {/* Seed badge & Parent favorite button */}
+            {/* Seed badge */}
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-md border border-amber-400/20">
                 Tête de série #{nameA.seed}
               </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleParentFavorite(nameA.id);
-                }}
-                className={`p-1.5 rounded-full border transition-all ${
-                  nameA.parentFavorite
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                    : 'bg-slate-800 border-slate-700 text-slate-500 hover:text-rose-400'
-                }`}
-                title="Coup de cœur des parents"
-              >
-                <Heart className={`w-4 h-4 ${nameA.parentFavorite ? 'fill-rose-400' : ''}`} />
-              </button>
             </div>
 
             {/* Name Title & Audio button */}
@@ -344,26 +327,11 @@ useEffect(() => {
                 : 'border-slate-800'
             }`}
           >
-            {/* Seed badge & Parent favorite button */}
+            {/* Seed badge */}
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-md border border-amber-400/20">
                 Tête de série #{nameB.seed}
               </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleParentFavorite(nameB.id);
-                }}
-                className={`p-1.5 rounded-full border transition-all ${
-                  nameB.parentFavorite
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                    : 'bg-slate-800 border-slate-700 text-slate-500 hover:text-rose-400'
-                }`}
-                title="Coup de cœur des parents"
-              >
-                <Heart className={`w-4 h-4 ${nameB.parentFavorite ? 'fill-rose-400' : ''}`} />
-              </button>
             </div>
 
             {/* Name Title & Audio button */}

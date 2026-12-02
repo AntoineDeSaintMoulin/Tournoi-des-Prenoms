@@ -7,7 +7,6 @@ import {
   Crown,
   Calendar,
   Eye,
-  Heart,
   Search,
   ChevronRight,
   Sparkles,
@@ -519,9 +518,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                                       <span className="text-xs font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                                         {matchup.nameA.name}
                                       </span>
-                                      {matchup.nameA.parentFavorite && (
-                                        <Heart className="w-3 h-3 fill-rose-500 text-rose-500 shrink-0" />
-                                      )}
                                     </>
                                   ) : (
                                     <span className="text-[11px] text-[#5f84c9] italic">En attente...</span>
@@ -557,9 +553,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                                       <span className="text-xs font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                                         {matchup.nameB.name}
                                       </span>
-                                      {matchup.nameB.parentFavorite && (
-                                        <Heart className="w-3 h-3 fill-rose-500 text-rose-500 shrink-0" />
-                                      )}
                                     </>
                                   ) : (
                                     <span className="text-[11px] text-[#5f84c9] italic">En attente...</span>
@@ -753,9 +746,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                           <span className="text-sm font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                             {matchup.nameA.name}
                           </span>
-                          {matchup.nameA.parentFavorite && (
-                            <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
-                          )}
                         </>
                       ) : (
                         <span className="text-xs text-[#5f84c9] italic">Vainqueur match précédent...</span>
@@ -791,9 +781,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                           <span className="text-sm font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                             {matchup.nameB.name}
                           </span>
-                          {matchup.nameB.parentFavorite && (
-                            <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
-                          )}
                         </>
                       ) : (
                         <span className="text-xs text-[#5f84c9] italic">Vainqueur match précédent...</span>

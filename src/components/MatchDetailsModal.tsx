@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Matchup } from '../types';
 import { useTournament } from '../context/TournamentContext';
 import { calculateOdds, calculatePotentialPayout, formatOdds, formatPoints } from '../utils/odds';
-import { Trophy, Swords, Volume2, Coins, CheckCircle2, Heart, Calendar, X } from 'lucide-react';
+import { Trophy, Swords, Volume2, Coins, CheckCircle2, Calendar, X } from 'lucide-react';
 
 interface MatchDetailsModalProps {
   matchup: Matchup | null;
@@ -11,7 +11,7 @@ interface MatchDetailsModalProps {
 }
 
 export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, onClose, startEditing = false }) => {
-  const { placeBet, changeBet, bets, currentUser, toggleParentFavorite } = useTournament();
+  const { placeBet, changeBet, bets, currentUser } = useTournament();
   const [selectedNameId, setSelectedNameId] = useState<string | null>(null);
   const [betAmount, setBetAmount] = useState<number>(100);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -150,16 +150,6 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
                 <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
                   Seed #{nameA.seed}
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleParentFavorite(nameA.id);
-                  }}
-                  className="p-1 text-slate-500 hover:text-rose-400"
-                >
-                  <Heart className={`w-4 h-4 ${nameA.parentFavorite ? 'fill-rose-400 text-rose-400' : ''}`} />
-                </button>
               </div>
 
               <div className="flex items-center justify-between mb-2">
@@ -202,16 +192,6 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
                 <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
                   Seed #{nameB.seed}
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleParentFavorite(nameB.id);
-                  }}
-                  className="p-1 text-slate-500 hover:text-rose-400"
-                >
-                  <Heart className={`w-4 h-4 ${nameB.parentFavorite ? 'fill-rose-400 text-rose-400' : ''}`} />
-                </button>
               </div>
 
               <div className="flex items-center justify-between mb-2">

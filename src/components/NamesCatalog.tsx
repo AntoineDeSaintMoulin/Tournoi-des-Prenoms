@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { BabyName, Gender } from '../types';
-import { Sparkles, Search, Volume2, Heart, Trophy, Filter, CheckCircle2, XCircle } from 'lucide-react';
+import { Sparkles, Search, Volume2, Trophy, Filter, CheckCircle2, XCircle } from 'lucide-react';
 import { getBetPopularity } from '../utils/popularity';
 
 export const NamesCatalog: React.FC = () => {
-  const { names, matchups, bets, toggleParentFavorite } = useTournament();
+  const { names, matchups, bets } = useTournament();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedGender, setSelectedGender] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -152,18 +152,6 @@ export const NamesCatalog: React.FC = () => {
                         <CheckCircle2 className="w-3 h-3" /> En lice
                       </span>
                     )}
-
-                    <button
-                      onClick={() => toggleParentFavorite(item.id)}
-                      className={`p-1.5 rounded-full border transition-all ${
-                        item.parentFavorite
-                          ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                          : 'bg-slate-800 border-slate-700 text-slate-500 hover:text-rose-400'
-                      }`}
-                      title="Favori des parents"
-                    >
-                      <Heart className={`w-3.5 h-3.5 ${item.parentFavorite ? 'fill-rose-400' : ''}`} />
-                    </button>
                   </div>
                 </div>
 
