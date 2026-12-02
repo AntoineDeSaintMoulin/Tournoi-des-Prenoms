@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, CalendarClock, Coins, Crown, Pencil, Trophy, Users, Swords, MessageSquare } from 'lucide-react';
+import { BookOpen, CalendarClock, Coins, Crown, Pencil, Trophy, Users, Swords, MessageSquare, Pizza } from 'lucide-react';
 
 const RuleCard: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({
   icon,
@@ -100,6 +100,17 @@ export const GameRules: React.FC = () => (
         classement des parieurs !
       </p>
       <p>Touche « Mon Solde » en haut de l'écran pour voir ton solde et l'historique de tes paris.</p>
+    </RuleCard>
+
+    <RuleCard icon={<Pizza className="w-5 h-5" />} title="Les récompenses">
+      <p>
+        🏆 <strong className="text-amber-300">Le premier du classement</strong> à la fin du tournoi est invité à une{' '}
+        <strong className="text-white">Piola Pizza</strong> avec Mathilde et Antoine !
+      </p>
+      <p>
+        🍼 <strong className="text-rose-300">Le dernier du classement</strong> aura pour mission de s'occuper du petit
+        pendant que Mathilde, Antoine et le grand gagnant dégustent leur pizza. 😇
+      </p>
     </RuleCard>
 
     <RuleCard icon={<MessageSquare className="w-5 h-5" />} title="Le mur des supporters">
