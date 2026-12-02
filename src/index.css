@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -143,4 +143,11 @@ button:not(:disabled):active {
 .modal-max-h {
   max-height: calc(100vh - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
+}
+
+/* Onglet « Règles du jeu » : police d'affiche pour qu'il ressorte dans la barre d'onglets */
+.font-rules {
+  font-family: 'Lilita One', 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }

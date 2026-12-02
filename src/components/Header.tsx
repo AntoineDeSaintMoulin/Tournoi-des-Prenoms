@@ -220,13 +220,13 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               onClick={() => setActiveTab('rules')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`font-rules px-3 py-1 rounded-lg text-sm border transition-all flex items-center gap-1.5 ${
                 activeTab === 'rules'
-                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                  : 'bg-amber-500/10 border-amber-500/50 text-amber-300 hover:bg-amber-500/20 hover:text-amber-200'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-4 h-4" />
               Règles du jeu
             </button>
             {currentUser.role === 'parent' && (
