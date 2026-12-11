@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { Avatar } from './Avatar';
-import { Trophy, Flame, Coins, Users, Sliders, Calendar, Sparkles, RefreshCw, Shield, ChevronDown, LogOut, BookOpen } from 'lucide-react';
+import { Trophy, Flame, Coins, Users, Sliders, Calendar, Sparkles, RefreshCw, Shield, ChevronDown, LogOut, BookOpen, Eye } from 'lucide-react';
 import { formatPoints } from '../utils/odds';
 import { useBirthDate } from '../utils/useBirthDate';
 
@@ -9,8 +9,8 @@ interface HeaderProps {
   onOpenParentControls: () => void;
   onOpenBetsHistory: () => void;
   onOpenCreateUser: () => void;
-  activeTab: 'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames';
-  setActiveTab: (tab: 'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames') => void;
+  activeTab: 'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames' | 'parentBets';
+  setActiveTab: (tab: 'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames' | 'parentBets') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -229,6 +229,19 @@ export const Header: React.FC<HeaderProps> = ({
               <BookOpen className="w-4 h-4" />
               Règles du jeu
             </button>
+            {currentUser.role === 'parent' && (
+              <button
+                onClick={() => setActiveTab('parentBets')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'parentBets'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Suivi des paris
+              </button>
+            )}
             {currentUser.role === 'parent' && (
               <button
                 onClick={() => setActiveTab('manageNames')}

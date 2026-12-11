@@ -9,6 +9,7 @@ import { ManageNames } from './components/ManageNames';
 import { ParentControlsModal } from './components/ParentControlsModal';
 import { BetsHistoryModal } from './components/BetsHistoryModal';
 import { GameRules } from './components/GameRules';
+import { ParentBets } from './components/ParentBets';
 import { CreateUserModal } from './components/CreateUserModal';
 import { MatchDetailsModal } from './components/MatchDetailsModal';
 import { WinnerTrophyModal } from './components/WinnerTrophyModal';
@@ -18,7 +19,7 @@ import { Trophy, Shield, Heart, Eye, EyeOff } from 'lucide-react';
 
 function AppContent() {
   const { loading, currentUser, login } = useTournament();
-  const [activeTab, setActiveTab] = useState<'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames'>('match');
+  const [activeTab, setActiveTab] = useState<'match' | 'bracket' | 'leaderboard' | 'catalog' | 'rules' | 'manageNames' | 'parentBets'>('match');
   const [showParentControls, setShowParentControls] = useState<boolean>(false);
   const [showBetsHistory, setShowBetsHistory] = useState<boolean>(false);
   const [showCreateUser, setShowCreateUser] = useState<boolean>(false);
@@ -147,6 +148,7 @@ function AppContent() {
         {activeTab === 'catalog' && <NamesCatalog />}
         {activeTab === 'rules' && <GameRules />}
         {activeTab === 'manageNames' && currentUser.role === 'parent' && <ManageNames />}
+        {activeTab === 'parentBets' && currentUser.role === 'parent' && <ParentBets />}
       </main>
 
       {/* Footer */}
