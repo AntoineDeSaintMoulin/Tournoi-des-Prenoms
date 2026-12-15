@@ -147,12 +147,6 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
-                  Seed #{nameA.seed}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xl font-black text-white">{nameA.name}</h4>
                 <button
                   type="button"
@@ -188,12 +182,6 @@ export const MatchDetailsModal: React.FC<MatchDetailsModalProps> = ({ matchup, o
                   : 'bg-slate-950 border-slate-800'
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
-                  Seed #{nameB.seed}
-                </span>
-              </div>
-
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xl font-black text-white">{nameB.name}</h4>
                 <button

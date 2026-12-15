@@ -512,9 +512,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                                 <div className="flex items-center gap-2 truncate">
                                   {matchup.nameA ? (
                                     <>
-                                      <span className="text-[9px] bg-[#1a3369] text-[#ffc61a] font-mono px-1.5 py-0.5 rounded font-bold border border-[#2b4f95]">
-                                        #{matchup.nameA.seed}
-                                      </span>
                                       <span className="text-xs font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                                         {matchup.nameA.name}
                                       </span>
@@ -547,9 +544,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                                 <div className="flex items-center gap-2 truncate">
                                   {matchup.nameB ? (
                                     <>
-                                      <span className="text-[9px] bg-[#1a3369] text-[#ffc61a] font-mono px-1.5 py-0.5 rounded font-bold border border-[#2b4f95]">
-                                        #{matchup.nameB.seed}
-                                      </span>
                                       <span className="text-xs font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                                         {matchup.nameB.name}
                                       </span>
@@ -740,9 +734,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                     <div className="flex items-center gap-2 truncate">
                       {matchup.nameA ? (
                         <>
-                          <span className="text-[10px] bg-[#142a5a] text-[#ffc61a] font-mono px-1.5 py-0.5 rounded font-bold border border-[#2b4f95]">
-                            #{matchup.nameA.seed}
-                          </span>
                           <span className="text-sm font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                             {matchup.nameA.name}
                           </span>
@@ -775,9 +766,6 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({ onSelectMa
                     <div className="flex items-center gap-2 truncate">
                       {matchup.nameB ? (
                         <>
-                          <span className="text-[10px] bg-[#142a5a] text-[#ffc61a] font-mono px-1.5 py-0.5 rounded font-bold border border-[#2b4f95]">
-                            #{matchup.nameB.seed}
-                          </span>
                           <span className="text-sm font-serif font-bold truncate group-hover:text-[#ffc61a] transition-colors">
                             {matchup.nameB.name}
                           </span>

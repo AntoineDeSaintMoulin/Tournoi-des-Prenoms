@@ -405,9 +405,6 @@ export const ManageNames: React.FC = () => {
                 className="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5"
               >
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="text-[10px] font-mono text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded">
-                    #{n.seed}
-                  </span>
                   <span className="font-bold text-white">{n.name}</span>
                   <span className="text-[10px] text-slate-500">
                     {n.gender === 'boy' ? 'Garçon' : n.gender === 'girl' ? 'Fille' : 'Mixte'}

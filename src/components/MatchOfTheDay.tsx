@@ -237,13 +237,6 @@ useEffect(() => {
                 : 'border-slate-800'
             }`}
           >
-            {/* Seed badge */}
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-md border border-amber-400/20">
-                Tête de série #{nameA.seed}
-              </span>
-            </div>
-
             {/* Name Title & Audio button */}
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-2xl sm:text-4xl break-words min-w-0 font-black text-white tracking-tight group-hover:text-amber-300 transition-colors">
@@ -327,13 +320,6 @@ useEffect(() => {
                 : 'border-slate-800'
             }`}
           >
-            {/* Seed badge */}
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-md border border-amber-400/20">
-                Tête de série #{nameB.seed}
-              </span>
-            </div>
-
             {/* Name Title & Audio button */}
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-2xl sm:text-4xl break-words min-w-0 font-black text-white tracking-tight group-hover:text-amber-300 transition-colors">

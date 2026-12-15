@@ -69,15 +69,15 @@ export const GameRules: React.FC = () => (
       <p>La mise est retirée de ton solde dès que tu valides ton pari.</p>
     </RuleCard>
 
-    <RuleCard icon={<Crown className="w-5 h-5" />} title="Les gains : cote fixe de 1,50">
+    <RuleCard icon={<Crown className="w-5 h-5" />} title="Les gains : cote fixe de 2">
       <p>
-        Tous les paris ont la même cote : <strong className="text-amber-300">1,50</strong>, quel que soit le prénom choisi et
+        Tous les paris ont la même cote : <strong className="text-amber-300">2</strong>, quel que soit le prénom choisi et
         quel que soit le nombre de joueurs qui ont parié dessus.
       </p>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong className="text-emerald-300">Pari gagné</strong> : tu récupères ta mise × 1,50. Exemple : 100 points misés
-          rapportent 150 points (ta mise + 50 de bénéfice).
+          <strong className="text-emerald-300">Pari gagné</strong> : tu récupères ta mise × 2. Exemple : 100 points misés
+          rapportent 200 points (ta mise + 100 de bénéfice).
         </li>
         <li>
           <strong className="text-rose-300">Pari perdu</strong> : ta mise est perdue.

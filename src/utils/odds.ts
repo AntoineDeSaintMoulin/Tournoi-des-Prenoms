@@ -1,7 +1,7 @@
 /**
- * Fixed odds: every bet always pays 1.50, whatever the votes on each side.
+ * Fixed odds: every bet always pays 2, whatever the votes on each side.
  */
-export const FIXED_ODDS = 1.5;
+export const FIXED_ODDS = 2;
 
 export function calculateOdds(_votesA: number, _votesB: number): { oddsA: number; oddsB: number } {
   return { oddsA: FIXED_ODDS, oddsB: FIXED_ODDS };
