@@ -6,10 +6,24 @@ import { Trophy, Medal, Award } from 'lucide-react';
 import { FunAwards } from './FunAwards';
 
 export const Leaderboard: React.FC = () => {
-  const { users } = useTournament();
+  const { users, bets } = useTournament();
+
+  // Seuls les paris clôturés comptent : la mise d'un pari en cours est rajoutée au solde
+  // et il n'entre pas encore dans le nombre de paris ni le taux de réussite.
+  const rankedUsers = users.map((u) => {
+    const mine = bets.filter((b) => b.userId === u.id);
+    const pendingStake = mine.filter((b) => b.status === 'active').reduce((s, b) => s + b.pointsBet, 0);
+    const settled = mine.filter((b) => b.status === 'won' || b.status === 'lost');
+    return {
+      ...u,
+      points: u.points + pendingStake,
+      totalBetsCount: settled.length,
+      winningBetsCount: settled.filter((b) => b.status === 'won').length,
+    };
+  });
 
   // Sort users by points descending
-  const sortedUsers = [...users].sort((a, b) => b.points - a.points);
+  const sortedUsers = rankedUsers.sort((a, b) => b.points - a.points);
 
   const top1 = sortedUsers[0];
   const top2 = sortedUsers[1];
@@ -26,7 +40,7 @@ export const Leaderboard: React.FC = () => {
           <div>
             <h2 className="text-2xl font-black text-white">Le Podium des Parieurs</h2>
             <p className="text-xs text-slate-400">
-              Classement général en temps réel calculé selon vos paris et gains de points.
+              Classement mis à jour à minuit, à la fin de chaque duel. Les paris en cours ne comptent pas encore.
             </p>
           </div>
         </div>
@@ -130,7 +144,9 @@ export const Leaderboard: React.FC = () => {
                       {idx === 0 && <span className="text-[10px] bg-amber-500 text-slate-950 font-black px-2 py-0.2 rounded-full">LEADER</span>}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {user.totalBetsCount} {user.totalBetsCount > 1 ? 'paris placés' : 'pari placé'} • {winRate}% de réussite
+                      {user.totalBetsCount === 0
+                        ? 'Aucun pari terminé'
+                        : `${user.totalBetsCount} ${user.totalBetsCount > 1 ? 'paris terminés' : 'pari terminé'} • ${winRate}% de réussite`}
                     </div>
                   </div>
                 </div>
