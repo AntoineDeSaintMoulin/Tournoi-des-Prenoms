@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { BabyName, Gender } from '../types';
 import { Sparkles, Search, Volume2, Trophy, Filter, CheckCircle2, XCircle } from 'lucide-react';
-import { getBetPopularity } from '../utils/popularity';
 
 export const NamesCatalog: React.FC = () => {
   const { names, matchups, bets } = useTournament();
@@ -166,20 +165,21 @@ export const NamesCatalog: React.FC = () => {
 
                 {/* Badges */}
                 <div className="flex flex-wrap gap-1.5 mb-3 text-[11px] font-medium">
-                  <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700/60">
-                    {item.origin}
-                  </span>
-                  <span className="bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded border border-amber-500/20">
-                    {item.style}
-                  </span>
-                  <span className="bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/20">
-                    Pop. {getBetPopularity(bets, item.id) ?? '—'}/100
-                  </span>
+                  {item.origin && (
+                    <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700/60">{item.origin}</span>
+                  )}
+                  {item.style && (
+                    <span className="bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded border border-amber-500/20">{item.style}</span>
+                  )}
                 </div>
 
-                <p className="text-xs text-slate-400 italic leading-relaxed">
+                {item.meaning && (
+
+                  <p className="text-xs text-slate-400 italic leading-relaxed">
                   « {item.meaning} »
                 </p>
+
+                )}
               </div>
             </div>
           );

@@ -3,7 +3,6 @@ import { Avatar } from './Avatar';
 import confetti from 'canvas-confetti';
 import { useTournament } from '../context/TournamentContext';
 import { calculateOdds, calculatePotentialPayout, formatOdds, formatPoints } from '../utils/odds';
-import { getBetPopularity } from '../utils/popularity';
 import { BabyName } from '../types';
 import {
   Swords,
@@ -262,20 +261,21 @@ useEffect(() => {
 
             {/* Style & Gender Badges */}
             <div className="flex flex-wrap gap-2 mb-4 text-xs font-medium">
-              <span className="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/60">
-                {nameA.origin}
-              </span>
-              <span className="bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/20">
-                {nameA.style}
-              </span>
-              <span className="bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/20">
-                Pop. {getBetPopularity(bets, nameA.id) ?? '—'}/100
-              </span>
+              {nameA.origin && (
+                <span className="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/60">{nameA.origin}</span>
+              )}
+              {nameA.style && (
+                <span className="bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/20">{nameA.style}</span>
+              )}
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed italic mb-4 sm:mb-6">
+            {nameA.meaning && (
+
+              <p className="text-xs text-slate-400 leading-relaxed italic mb-4 sm:mb-6">
               « {nameA.meaning} »
             </p>
+
+            )}
 
             {/* Odds & Pari box */}
             <div className="flex items-center justify-between pt-4 border-t border-slate-800/80">
@@ -345,20 +345,21 @@ useEffect(() => {
 
             {/* Style & Gender Badges */}
             <div className="flex flex-wrap gap-2 mb-4 text-xs font-medium">
-              <span className="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/60">
-                {nameB.origin}
-              </span>
-              <span className="bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/20">
-                {nameB.style}
-              </span>
-              <span className="bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/20">
-                Pop. {getBetPopularity(bets, nameB.id) ?? '—'}/100
-              </span>
+              {nameB.origin && (
+                <span className="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/60">{nameB.origin}</span>
+              )}
+              {nameB.style && (
+                <span className="bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/20">{nameB.style}</span>
+              )}
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed italic mb-4 sm:mb-6">
+            {nameB.meaning && (
+
+              <p className="text-xs text-slate-400 leading-relaxed italic mb-4 sm:mb-6">
               « {nameB.meaning} »
             </p>
+
+            )}
 
             {/* Odds & Pari box */}
             <div className="flex items-center justify-between pt-4 border-t border-slate-800/80">
