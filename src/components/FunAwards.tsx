@@ -38,13 +38,16 @@ function best(entries: { user: User; value: number }[], direction: 'max' | 'min'
 }
 
 export const FunAwards: React.FC = () => {
-  const { users, bets, comments } = useTournament();
+  const { users, bets, comments, matchups } = useTournament();
 
   const awards = useMemo<Award[]>(() => {
     const byUser = new Map<string, User>(users.map((u) => [u.id, u]));
+    // Seuls les matchs déjà clôturés comptent (paris terminés, commentaires de ces matchs)
+    const closedMatchIds = new Set(matchups.filter((m) => m.status === 'completed').map((m) => m.id));
     const betsByUser = new Map<string, Bet[]>();
     bets.forEach((b) => {
       if (!byUser.has(b.userId)) return;
+      if (b.status !== 'won' && b.status !== 'lost') return;
       betsByUser.set(b.userId, [...(betsByUser.get(b.userId) ?? []), b]);
     });
     const bettors = [...betsByUser.entries()].map(([id, list]) => ({ user: byUser.get(id)!, list }));
@@ -66,7 +69,7 @@ export const FunAwards: React.FC = () => {
 
     const commentCounts = new Map<string, number>();
     comments.forEach((c) => {
-      if (byUser.has(c.userId)) commentCounts.set(c.userId, (commentCounts.get(c.userId) ?? 0) + 1);
+      if (byUser.has(c.userId) && closedMatchIds.has(c.matchupId)) commentCounts.set(c.userId, (commentCounts.get(c.userId) ?? 0) + 1);
     });
     const talkers = [...commentCounts.entries()].map(([id, n]) => ({ user: byUser.get(id)!, value: n }));
 
@@ -129,7 +132,7 @@ export const FunAwards: React.FC = () => {
         stat: plural(felee.value, 'pari perdu', 'paris perdus'),
       },
     ];
-  }, [users, bets, comments]);
+  }, [users, bets, comments, matchups]);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl">
@@ -139,7 +142,7 @@ export const FunAwards: React.FC = () => {
         </div>
         <div>
           <h3 className="text-lg font-bold text-white">Les Trophées du Tournoi</h3>
-          <p className="text-xs text-slate-400">Mis à jour en direct, selon les paris et les commentaires de chacun.</p>
+          <p className="text-xs text-slate-400">Mis à jour à minuit, selon les matchs déjà terminés.</p>
         </div>
       </div>
 
