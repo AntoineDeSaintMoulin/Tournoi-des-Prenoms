@@ -70,9 +70,14 @@ useEffect(() => {
   const nameB = currentMatchup.nameB;
 
   const { oddsA, oddsB } = calculateOdds(currentMatchup.votesA, currentMatchup.votesB);
-  const totalVotes = currentMatchup.votesA + currentMatchup.votesB;
-  const percentA = totalVotes > 0 ? Math.round((currentMatchup.votesA / totalVotes) * 100) : 50;
-  const percentB = totalVotes > 0 ? 100 - percentA : 50;
+  // Part des parieurs (une personne = une voix, quelle que soit sa mise)
+  const matchBets = bets.filter((b) => b.matchupId === currentMatchup.id && b.status !== 'cancelled');
+  const votersA = new Set(matchBets.filter((b) => b.chosenNameId === currentMatchup.nameA?.id).map((b) => b.userId)).size;
+  const votersB = new Set(matchBets.filter((b) => b.chosenNameId === currentMatchup.nameB?.id).map((b) => b.userId)).size;
+  const totalVoters = votersA + votersB;
+  const percentA = totalVoters > 0 ? Math.round((votersA / totalVoters) * 100) : 50;
+  const percentB = totalVoters > 0 ? 100 - percentA : 50;
+  const parieurs = (n: number) => `${n} ${n > 1 ? 'parieurs' : 'parieur'}`;
 
   // Audio Speech synthesis function
   const speakName = (text: string) => {
@@ -282,9 +287,9 @@ useEffect(() => {
               </div>
 
               <div className="text-right">
-                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Paris cumulés</div>
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Votes</div>
                 <div className="text-sm font-bold text-slate-200">
-                  {formatPoints(currentMatchup.votesA)} ({percentA}%)
+                  {percentA}% <span className="text-slate-400 font-medium">({parieurs(votersA)})</span>
                 </div>
               </div>
             </div>
@@ -365,9 +370,9 @@ useEffect(() => {
               </div>
 
               <div className="text-right">
-                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Paris cumulés</div>
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Votes</div>
                 <div className="text-sm font-bold text-slate-200">
-                  {formatPoints(currentMatchup.votesB)} ({percentB}%)
+                  {percentB}% <span className="text-slate-400 font-medium">({parieurs(votersB)})</span>
                 </div>
               </div>
             </div>
@@ -385,10 +390,10 @@ useEffect(() => {
         <div className="mt-8 pt-6 border-t border-slate-800">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-xs text-slate-400 mb-2 font-medium">
             <span>
-              {nameA.name} : <strong className="text-amber-300">{percentA}% des voix</strong> ({currentMatchup.countA} parieurs)
+              {nameA.name} : <strong className="text-amber-300">{percentA}% des voix</strong> ({parieurs(votersA)})
             </span>
             <span>
-              {nameB.name} : <strong className="text-indigo-300">{percentB}% des voix</strong> ({currentMatchup.countB} parieurs)
+              {nameB.name} : <strong className="text-indigo-300">{percentB}% des voix</strong> ({parieurs(votersB)})
             </span>
           </div>
 
