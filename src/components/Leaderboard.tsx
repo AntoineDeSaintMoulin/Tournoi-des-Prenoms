@@ -40,7 +40,7 @@ export const Leaderboard: React.FC = () => {
           <div>
             <h2 className="text-2xl font-black text-white">Le Podium des Parieurs</h2>
             <p className="text-xs text-slate-400">
-              Classement mis à jour à minuit, à la fin de chaque duel. Les paris en cours ne comptent pas encore.
+              Classement mis à jour à minuit, à la fin de chaque duel.
             </p>
           </div>
         </div>

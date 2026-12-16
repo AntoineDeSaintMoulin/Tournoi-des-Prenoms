@@ -142,7 +142,7 @@ export const FunAwards: React.FC = () => {
         </div>
         <div>
           <h3 className="text-lg font-bold text-white">Les Trophées du Tournoi</h3>
-          <p className="text-xs text-slate-400">Mis à jour à minuit, selon les matchs déjà terminés.</p>
+          <p className="text-xs text-slate-400">Mis à jour à minuit.</p>
         </div>
       </div>
 
