@@ -69,14 +69,6 @@ useEffect(() => {
   const nameB = currentMatchup.nameB;
 
   const { oddsA, oddsB } = calculateOdds(currentMatchup.votesA, currentMatchup.votesB);
-  // Part des parieurs (une personne = une voix, quelle que soit sa mise)
-  const matchBets = bets.filter((b) => b.matchupId === currentMatchup.id && b.status !== 'cancelled');
-  const votersA = new Set(matchBets.filter((b) => b.chosenNameId === currentMatchup.nameA?.id).map((b) => b.userId)).size;
-  const votersB = new Set(matchBets.filter((b) => b.chosenNameId === currentMatchup.nameB?.id).map((b) => b.userId)).size;
-  const totalVoters = votersA + votersB;
-  const percentA = totalVoters > 0 ? Math.round((votersA / totalVoters) * 100) : 50;
-  const percentB = totalVoters > 0 ? 100 - percentA : 50;
-  const parieurs = (n: number) => `${n} ${n > 1 ? 'parieurs' : 'parieur'}`;
 
   // Audio Speech synthesis function
   const speakName = (text: string) => {
@@ -285,13 +277,6 @@ useEffect(() => {
                   {formatOdds(oddsA)}
                 </div>
               </div>
-
-              <div className="text-right">
-                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Votes</div>
-                <div className="text-sm font-bold text-slate-200">
-                  {percentA}% <span className="text-slate-400 font-medium">({parieurs(votersA)})</span>
-                </div>
-              </div>
             </div>
 
             {/* Selection indicator */}
@@ -369,13 +354,6 @@ useEffect(() => {
                   {formatOdds(oddsB)}
                 </div>
               </div>
-
-              <div className="text-right">
-                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Votes</div>
-                <div className="text-sm font-bold text-slate-200">
-                  {percentB}% <span className="text-slate-400 font-medium">({parieurs(votersB)})</span>
-                </div>
-              </div>
             </div>
 
             {/* Selection indicator */}
@@ -384,29 +362,6 @@ useEffect(() => {
                 <CheckCircle2 className="w-4 h-4" /> Sélectionné pour pari
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Voting Ratio Visual Bar */}
-        <div className="mt-8 pt-6 border-t border-slate-800">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-xs text-slate-400 mb-2 font-medium">
-            <span>
-              {nameA.name} : <strong className="text-amber-300">{percentA}% des voix</strong> ({parieurs(votersA)})
-            </span>
-            <span>
-              {nameB.name} : <strong className="text-indigo-300">{percentB}% des voix</strong> ({parieurs(votersB)})
-            </span>
-          </div>
-
-          <div className="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800 p-0.5">
-            <div
-              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-l-full transition-all duration-500"
-              style={{ width: `${percentA}%` }}
-            />
-            <div
-              className="bg-gradient-to-r from-indigo-500 to-indigo-600 h-full rounded-r-full transition-all duration-500"
-              style={{ width: `${percentB}%` }}
-            />
           </div>
         </div>
       </div>
