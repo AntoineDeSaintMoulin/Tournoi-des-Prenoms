@@ -10,7 +10,9 @@ export const Leaderboard: React.FC = () => {
 
   // Seuls les paris clôturés comptent : la mise d'un pari en cours est rajoutée au solde
   // et il n'entre pas encore dans le nombre de paris ni le taux de réussite.
-  const rankedUsers = users.map((u) => {
+  // Les joueurs qui n'ont jamais parié n'apparaissent pas
+  const bettorIds = new Set(bets.map((b) => b.userId));
+  const rankedUsers = users.filter((u) => bettorIds.has(u.id)).map((u) => {
     const mine = bets.filter((b) => b.userId === u.id);
     const pendingStake = mine.filter((b) => b.status === 'active').reduce((s, b) => s + b.pointsBet, 0);
     const settled = mine.filter((b) => b.status === 'won' || b.status === 'lost');
