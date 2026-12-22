@@ -3,6 +3,7 @@ import { useTournament } from '../context/TournamentContext';
 import { Shield, Play, Calendar, X, RotateCcw, GitBranch, ChevronDown, Save, Download } from 'lucide-react';
 import { exportBetsCsv, exportCommentsCsv, exportFullJson } from '../utils/exports';
 import { ProjectedBracket } from './ProjectedBracket';
+import { PasswordReset } from './PasswordReset';
 import { useBirthDate } from '../utils/useBirthDate';
 
 
@@ -336,6 +337,9 @@ export const ParentControlsModal: React.FC<ParentControlsModalProps> = ({ isOpen
           </button>
           <p className="text-[10px] text-slate-500">Les fichiers Paris et Commentaires s'ouvrent dans Excel ou Numbers.</p>
         </div>
+
+        {/* Mot de passe oublié */}
+        <PasswordReset />
 
         {/* Zone danger */}
         <div className="border-t border-slate-800 pt-4">
