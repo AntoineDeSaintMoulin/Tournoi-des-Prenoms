@@ -28,6 +28,8 @@ const formatTime = (minutes: number) => {
   return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 };
 
+const MIN_BETS = 3;
+
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 /** Garde les joueurs qui ont la meilleure valeur (ex aequo compris) */
@@ -50,7 +52,10 @@ export const FunAwards: React.FC = () => {
       if (b.status !== 'won' && b.status !== 'lost') return;
       betsByUser.set(b.userId, [...(betsByUser.get(b.userId) ?? []), b]);
     });
-    const bettors = [...betsByUser.entries()].map(([id, list]) => ({ user: byUser.get(id)!, list }));
+    // Il faut au moins MIN_BETS paris terminés pour décrocher un trophée lié aux paris
+    const bettors = [...betsByUser.entries()]
+      .filter(([, list]) => list.length >= MIN_BETS)
+      .map(([id, list]) => ({ user: byUser.get(id)!, list }));
 
     const avgStake = bettors.map(({ user, list }) => ({
       user,
@@ -142,7 +147,7 @@ export const FunAwards: React.FC = () => {
         </div>
         <div>
           <h3 className="text-lg font-bold text-white">Les Trophées du Tournoi</h3>
-          <p className="text-xs text-slate-400">Mis à jour à minuit.</p>
+          <p className="text-xs text-slate-400">Mis à jour à minuit. Il faut au moins {MIN_BETS} paris terminés pour décrocher un trophée.</p>
         </div>
       </div>
 
