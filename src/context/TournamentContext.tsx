@@ -212,9 +212,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         name,
         role,
         avatar: avatar || null,
-        // Cadeau de Noël : les comptes créés le 25 décembre reçoivent aussi les 1 000 points du Père Noël
-        points:
-          new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) === '2026-12-25' ? 2000 : 1000,
+        points: 1000,
         password_hash: passwordHash,
       })
       .select()
