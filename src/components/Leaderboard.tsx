@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { formatPoints } from '../utils/odds';
 import { Avatar } from './Avatar';
-import { Trophy, Medal, Award } from 'lucide-react';
+import { Trophy, Medal, Award, Coins, Target } from 'lucide-react';
 import { FunAwards } from './FunAwards';
 
 export const Leaderboard: React.FC = () => {
   const { users, bets } = useTournament();
+  const [sortBy, setSortBy] = useState<'points' | 'rate'>('points');
 
   // Seuls les paris clôturés comptent : la mise d'un pari en cours est rajoutée au solde
   // et il n'entre pas encore dans le nombre de paris ni le taux de réussite.
@@ -23,6 +24,9 @@ export const Leaderboard: React.FC = () => {
       winningBetsCount: settled.filter((b) => b.status === 'won').length,
     };
   });
+  // % de réussite affiché (arrondi) ; -1 pour ceux qui n'ont encore aucun pari terminé (placés en bas)
+  const rateOf = (u: { totalBetsCount: number; winningBetsCount: number }) =>
+    u.totalBetsCount > 0 ? Math.round((u.winningBetsCount / u.totalBetsCount) * 100) : -1;
 
   // Sort users by points descending
   const sortedUsers = rankedUsers.sort((a, b) => b.points - a.points);
@@ -30,6 +34,10 @@ export const Leaderboard: React.FC = () => {
   const top1 = sortedUsers[0];
   const top2 = sortedUsers[1];
   const top3 = sortedUsers[2];
+
+  // Tableau : par points, ou par % de réussite (ex aequo : le plus de points passe devant)
+  const tableUsers =
+    sortBy === 'points' ? sortedUsers : [...sortedUsers].sort((a, b) => rateOf(b) - rateOf(a) || b.points - a.points);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 pb-12">
@@ -118,13 +126,33 @@ export const Leaderboard: React.FC = () => {
 
       {/* FULL LEADERBOARD TABLE */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-        <div className="p-4 bg-slate-950 border-b border-slate-800 font-bold text-xs text-slate-400 uppercase tracking-wider flex items-center justify-between">
-          <span>Classement Général ({sortedUsers.length} Parieurs)</span>
-          <span>1 000 PTS offerts au départ</span>
+        <div className="p-4 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <span className="font-bold text-xs text-slate-400 uppercase tracking-wider">
+            Classement Général ({sortedUsers.length} Parieurs)
+          </span>
+          <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800" role="group" aria-label="Trier le classement">
+            {[
+              { v: 'points' as const, label: 'Points', icon: <Coins className="w-3.5 h-3.5" /> },
+              { v: 'rate' as const, label: '% de réussite', icon: <Target className="w-3.5 h-3.5" /> },
+            ].map((o) => (
+              <button
+                key={o.v}
+                type="button"
+                onClick={() => setSortBy(o.v)}
+                aria-pressed={sortBy === o.v}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                  sortBy === o.v ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {o.icon}
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="divide-y divide-slate-800">
-          {sortedUsers.map((user, idx) => {
+          {tableUsers.map((user, idx) => {
             const winRate =
               user.totalBetsCount > 0 ? Math.round((user.winningBetsCount / user.totalBetsCount) * 100) : 0;
 
@@ -143,7 +171,11 @@ export const Leaderboard: React.FC = () => {
                   <div>
                     <div className="font-bold text-white text-sm flex items-center gap-2">
                       {user.name}
-                      {idx === 0 && <span className="text-[10px] bg-amber-500 text-slate-950 font-black px-2 py-0.2 rounded-full">LEADER</span>}
+                      {idx === 0 && (
+                        <span className="text-[10px] bg-amber-500 text-slate-950 font-black px-2 py-0.2 rounded-full">
+                          {sortBy === 'points' ? 'LEADER' : 'MEILLEUR %'}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-slate-400">
                       {user.totalBetsCount === 0
