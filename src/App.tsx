@@ -13,6 +13,7 @@ import { ParentBets } from './components/ParentBets';
 import { CreateUserModal } from './components/CreateUserModal';
 import { MatchDetailsModal } from './components/MatchDetailsModal';
 import { WinnerTrophyModal } from './components/WinnerTrophyModal';
+import { ChristmasModal } from './components/ChristmasModal';
 import { Matchup } from './types';
 import { hashPassword } from './utils/password';
 import { Trophy, Shield, Heart, Eye, EyeOff } from 'lucide-react';
@@ -205,6 +206,7 @@ function AppContent() {
         }}
       />
       <WinnerTrophyModal />
+      <ChristmasModal />
     </div>
   );
 }
