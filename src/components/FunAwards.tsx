@@ -52,7 +52,7 @@ export const FunAwards: React.FC = () => {
       if (b.status !== 'won' && b.status !== 'lost') return;
       betsByUser.set(b.userId, [...(betsByUser.get(b.userId) ?? []), b]);
     });
-    // Il faut au moins MIN_BETS paris terminés pour décrocher un trophée lié aux paris
+    // Il faut au moins MIN_BETS paris terminés pour décrocher un trophée, quel qu'il soit
     const bettors = [...betsByUser.entries()]
       .filter(([, list]) => list.length >= MIN_BETS)
       .map(([id, list]) => ({ user: byUser.get(id)!, list }));
@@ -76,7 +76,11 @@ export const FunAwards: React.FC = () => {
     comments.forEach((c) => {
       if (byUser.has(c.userId) && closedMatchIds.has(c.matchupId)) commentCounts.set(c.userId, (commentCounts.get(c.userId) ?? 0) + 1);
     });
-    const talkers = [...commentCounts.entries()].map(([id, n]) => ({ user: byUser.get(id)!, value: n }));
+    // La Pipelette aussi : réservée aux joueurs qui ont au moins MIN_BETS paris terminés
+    const qualified = new Set(bettors.map((b) => b.user.id));
+    const talkers = [...commentCounts.entries()]
+      .filter(([id]) => qualified.has(id))
+      .map(([id, n]) => ({ user: byUser.get(id)!, value: n }));
 
     const flambeur = best(avgStake, 'max');
     const prudent = best(avgStake, 'min');
