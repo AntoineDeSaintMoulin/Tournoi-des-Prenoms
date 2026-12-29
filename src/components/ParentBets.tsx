@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { Bet, Matchup, User } from '../types';
 import { Avatar } from './Avatar';
+import { QuizOverview } from './QuizOverview';
 import { formatPoints } from '../utils/odds';
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, UserRound } from 'lucide-react';
 
@@ -135,6 +136,8 @@ export const ParentBets: React.FC = () => {
           {tabBtn('player', <UserRound className="w-4 h-4" />, 'Par joueur')}
         </div>
       </div>
+
+      <QuizOverview />
 
       {mode === 'day' && (
         <>

@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { BabyName, Matchup, User, Bet, Comment } from '../types';
-import { calculateOdds, calculatePotentialPayout } from '../utils/odds';
 import { supabase } from '../lib/supabase';
 
 interface TournamentContextType {
@@ -236,168 +235,36 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { success: false, message: 'Erreur inconnue lors de la création du profil.' };
   };
 
-  const placeBet = async (
+  // Placer et modifier un pari : tout est calculé par la base (fonctions place_bet / change_bet
+  // du script supabase/quiz_vol.sql), en une seule opération. Le solde n'est jamais recalculé ici,
+  // donc un vol ou la clôture de minuit au même instant ne peuvent pas être écrasés.
+  const callBetFunction = async (
+    fn: 'place_bet' | 'change_bet',
     matchupId: number,
     nameId: string,
     amount: number
   ): Promise<{ success: boolean; message: string }> => {
-    if (amount <= 0) {
+    if (!currentUser) return { success: false, message: 'Connecte-toi pour parier.' };
+    if (!Number.isInteger(amount) || amount <= 0) {
       return { success: false, message: 'Le montant du pari doit être supérieur à 0 point.' };
     }
-    if (currentUser.points < amount) {
-      return { success: false, message: `Solde insuffisant ! Vous avez ${currentUser.points} points disponibles.` };
-    }
-
-    const targetMatchup = matchups.find((m) => m.id === matchupId);
-    if (!targetMatchup) {
-      return { success: false, message: 'Match introuvable.' };
-    }
-    if (targetMatchup.status !== 'live') {
-      return { success: false, message: 'Les paris sont fermés pour ce match.' };
-    }
-
-    const isA = targetMatchup.nameA?.id === nameId;
-    const isB = targetMatchup.nameB?.id === nameId;
-    if (!isA && !isB) {
-      return { success: false, message: 'Prénom invalide pour ce match.' };
-    }
-
-    const chosenNameObj = isA ? targetMatchup.nameA : targetMatchup.nameB;
-    if (!chosenNameObj) return { success: false, message: 'Prénom non disponible.' };
-
-    const { oddsA, oddsB } = calculateOdds(targetMatchup.votesA, targetMatchup.votesB);
-    const oddsAtBetTime = isA ? oddsA : oddsB;
-    const potentialPayout = calculatePotentialPayout(amount, oddsAtBetTime);
-
-    // 1) Enregistrer le pari
-    const { error: betError } = await supabase.from('bets').insert({
-      user_id: currentUser.id,
-      matchup_id: matchupId,
-      chosen_name_id: nameId,
-      chosen_name: chosenNameObj.name,
-      points_bet: amount,
-      odds_at_bet_time: oddsAtBetTime,
-      potential_payout: potentialPayout,
-      status: 'active',
-      day_bet: currentDay,
+    const { data, error } = await supabase.rpc(fn, {
+      p_user_id: currentUser.id,
+      p_matchup_id: matchupId,
+      p_name_id: nameId,
+      p_amount: amount,
     });
-
-    if (betError) {
-      return {
-        success: false,
-        message: betError.message.includes('duplicate')
-          ? 'Tu as déjà parié sur ce match.'
-          : `Erreur : ${betError.message}`,
-      };
-    }
-
-    // 2) Débiter les points du joueur
-    await supabase
-      .from('users')
-      .update({
-        points: currentUser.points - amount,
-        total_bets_count: currentUser.totalBetsCount + 1,
-      })
-      .eq('id', currentUser.id);
-
-    // 3) Mettre à jour la cagnotte du match
-    await supabase
-      .from('matchups')
-      .update({
-        votes_a: isA ? targetMatchup.votesA + amount : targetMatchup.votesA,
-        votes_b: isB ? targetMatchup.votesB + amount : targetMatchup.votesB,
-        count_a: isA ? targetMatchup.countA + 1 : targetMatchup.countA,
-        count_b: isB ? targetMatchup.countB + 1 : targetMatchup.countB,
-      })
-      .eq('id', matchupId);
-
+    if (error) return { success: false, message: `Erreur : ${error.message}` };
     await fetchAll();
-
-    return {
-      success: true,
-      message: `Pari validé : ${chosenNameObj.name}`,
-    };
+    const res = (data ?? {}) as { ok?: boolean; message?: string };
+    return { success: !!res.ok, message: res.message ?? (res.ok ? 'Pari enregistré.' : 'Le pari n\'a pas pu être enregistré.') };
   };
 
-  const changeBet = async (
-    matchupId: number,
-    nameId: string,
-    amount: number
-  ): Promise<{ success: boolean; message: string }> => {
-    if (!currentUser) return { success: false, message: 'Connecte-toi pour modifier ton pari.' };
-    if (amount <= 0) {
-      return { success: false, message: 'Le montant du pari doit être supérieur à 0 point.' };
-    }
+  const placeBet = (matchupId: number, nameId: string, amount: number) =>
+    callBetFunction('place_bet', matchupId, nameId, amount);
 
-    const targetMatchup = matchups.find((m) => m.id === matchupId);
-    if (!targetMatchup) return { success: false, message: 'Match introuvable.' };
-    if (targetMatchup.status !== 'live') {
-      return { success: false, message: 'Les paris sont fermés pour ce match, impossible de le modifier.' };
-    }
-
-    const oldBet = bets.find(
-      (b) => b.matchupId === matchupId && b.userId === currentUser.id && b.status === 'active'
-    );
-    if (!oldBet) return { success: false, message: 'Aucun pari en cours à modifier sur ce match.' };
-
-    const isA = targetMatchup.nameA?.id === nameId;
-    const isB = targetMatchup.nameB?.id === nameId;
-    if (!isA && !isB) return { success: false, message: 'Prénom invalide pour ce match.' };
-    const chosenNameObj = isA ? targetMatchup.nameA : targetMatchup.nameB;
-    if (!chosenNameObj) return { success: false, message: 'Prénom non disponible.' };
-
-    // L'ancienne mise est remboursée avant de débiter la nouvelle
-    const availablePoints = currentUser.points + oldBet.pointsBet;
-    if (availablePoints < amount) {
-      return { success: false, message: `Solde insuffisant ! Tu as ${availablePoints} points disponibles (ancienne mise incluse).` };
-    }
-
-    const { oddsA, oddsB } = calculateOdds(targetMatchup.votesA, targetMatchup.votesB);
-    const oddsAtBetTime = isA ? oddsA : oddsB;
-    const potentialPayout = calculatePotentialPayout(amount, oddsAtBetTime);
-
-    // 1) Modifier le pari existant
-    const { error: betError } = await supabase
-      .from('bets')
-      .update({
-        chosen_name_id: nameId,
-        chosen_name: chosenNameObj.name,
-        points_bet: amount,
-        odds_at_bet_time: oddsAtBetTime,
-        potential_payout: potentialPayout,
-      })
-      .eq('id', oldBet.id);
-
-    if (betError) return { success: false, message: `Erreur : ${betError.message}` };
-
-    // 2) Rembourser l'ancienne mise et débiter la nouvelle
-    await supabase
-      .from('users')
-      .update({ points: availablePoints - amount })
-      .eq('id', currentUser.id);
-
-    // 3) Corriger la cagnotte : retirer l'ancien pari, ajouter le nouveau
-    const wasA = oldBet.chosenNameId === targetMatchup.nameA?.id;
-    let votesA = targetMatchup.votesA - (wasA ? oldBet.pointsBet : 0);
-    let votesB = targetMatchup.votesB - (wasA ? 0 : oldBet.pointsBet);
-    let countA = targetMatchup.countA - (wasA ? 1 : 0);
-    let countB = targetMatchup.countB - (wasA ? 0 : 1);
-    if (isA) { votesA += amount; countA += 1; } else { votesB += amount; countB += 1; }
-
-    await supabase
-      .from('matchups')
-      .update({
-        votes_a: Math.max(0, votesA),
-        votes_b: Math.max(0, votesB),
-        count_a: Math.max(0, countA),
-        count_b: Math.max(0, countB),
-      })
-      .eq('id', matchupId);
-
-    await fetchAll();
-
-    return { success: true, message: `Pari modifié : ${chosenNameObj.name} (${amount} PTS)` };
-  };
+  const changeBet = (matchupId: number, nameId: string, amount: number) =>
+    callBetFunction('change_bet', matchupId, nameId, amount);
 
   const advanceToNextDay = async (winnerIdOverride?: string) => {
     const activeMatchup = matchups.find((m) => m.status === 'live');

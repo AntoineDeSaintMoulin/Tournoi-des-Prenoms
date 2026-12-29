@@ -1,5 +1,8 @@
 import React from 'react';
-import { BookOpen, CalendarClock, Coins, Crown, Pencil, Trophy, Users, Swords, MessageSquare, Pizza } from 'lucide-react';
+import { BookOpen, CalendarClock, Coins, Crown, Pencil, Trophy, Users, Swords, MessageSquare, Pizza, Drama } from 'lucide-react';
+
+// La règle du quiz reste une surprise : elle n'apparaît qu'à partir du 31 décembre (heure de Paris)
+const quizRevealed = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) >= '2026-12-31';
 
 const RuleCard: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({
   icon,
@@ -93,6 +96,20 @@ export const GameRules: React.FC = () => (
       </p>
       <p>Ton ancienne mise t'est rendue et remplacée par la nouvelle.</p>
     </RuleCard>
+
+    {quizRevealed() && (
+      <RuleCard icon={<Drama className="w-5 h-5" />} title="Le quiz des 8es de finale et le vol">
+        <p>
+          Le 31 décembre, au début des 8es de finale, un quiz de 5 questions sur Antoine & Mathilde s'ouvre à la connexion.
+          Une seule tentative !
+        </p>
+        <p>
+          Tout bon ? Tu peux <strong className="text-white">voler 500 points</strong> au joueur de ton choix (ou tout ce qu'il a
+          s'il en a moins). Le vol est immédiat, et ta victime saura que c'est toi.
+        </p>
+        <p>Les mises en cours sont protégées : seuls les points disponibles peuvent être volés. Quiz et vol possibles le 31 décembre uniquement.</p>
+      </RuleCard>
+    )}
 
     <RuleCard icon={<Users className="w-5 h-5" />} title="Le classement">
       <p>
