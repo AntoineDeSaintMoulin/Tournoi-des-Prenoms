@@ -11,7 +11,6 @@ import { CheckCircle2, Search, XCircle } from 'lucide-react';
 // (fonctions submit_quiz / steal_points du script supabase/quiz_vol.sql).
 // Pour voir le quiz avant : ajouter ?quiz=1 à l'adresse de l'appli.
 const QUIZ_DAY = '2026-12-31';
-const LATER_KEY = 'prenom_tournament_quiz_later';
 const STEAL_MAX = 500;
 
 const QUESTIONS: { question: string; options: string[]; detail?: string }[] = [
@@ -37,21 +36,6 @@ const forced = () => {
     return false;
   }
 };
-const laterGet = (userId: string) => {
-  try {
-    return sessionStorage.getItem(`${LATER_KEY}_${userId}`) === 'true';
-  } catch {
-    return false;
-  }
-};
-const laterSet = (userId: string) => {
-  try {
-    sessionStorage.setItem(`${LATER_KEY}_${userId}`, 'true');
-  } catch {
-    /* navigation privée : sans conséquence */
-  }
-};
-
 const shuffle = <T,>(arr: T[]) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -80,7 +64,6 @@ export const QuizModal: React.FC = () => {
 
   useEffect(() => {
     if (!active) return setStep('hidden');
-    if (laterGet(userId) && !forced()) return setStep('hidden');
     let cancelled = false;
     supabase.rpc('quiz_state', { p_user_id: userId }).then(({ data, error: err }) => {
       if (cancelled) return;
@@ -106,11 +89,6 @@ export const QuizModal: React.FC = () => {
   }, [users, bets, userId, search]);
 
   if (step === 'hidden' || step === 'loading') return null;
-
-  const later = () => {
-    laterSet(userId);
-    setStep('hidden');
-  };
 
   const submit = async () => {
     setError('');
@@ -162,7 +140,6 @@ export const QuizModal: React.FC = () => {
   const card = 'relative w-full max-w-md rounded-3xl border border-amber-500/40 bg-slate-900 shadow-2xl text-slate-100 flex flex-col modal-max-h overflow-hidden';
   const primaryBtn =
     'w-full rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-3 text-sm font-black text-slate-950 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed';
-  const laterBtn = 'w-full py-1.5 text-xs font-semibold text-slate-400 hover:text-white';
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Quiz des 8es de finale">
@@ -183,9 +160,6 @@ export const QuizModal: React.FC = () => {
               </div>
               <button type="button" className={primaryBtn} onClick={() => setStep('questions')}>
                 C'est parti !
-              </button>
-              <button type="button" className={laterBtn} onClick={later}>
-                Plus tard
               </button>
             </div>
           )}
@@ -323,9 +297,6 @@ export const QuizModal: React.FC = () => {
                 ))}
                 {targets.length === 0 && <li className="text-center text-sm text-slate-500 italic py-4">Aucun joueur à voler.</li>}
               </ul>
-              <button type="button" className={laterBtn} onClick={later} disabled={step === 'stealing'}>
-                Plus tard (avant minuit !)
-              </button>
             </div>
           )}
 
