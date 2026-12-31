@@ -9,7 +9,13 @@ interface Overview {
   attempts: number;
   successes: number;
   // Fourni par la base une fois supabase/quiz_suivi.sql collé
-  players?: { name: string; avatar: string | null; success: boolean; answered_at: string }[];
+  players?: {
+    name: string;
+    avatar: string | null;
+    success: boolean;
+    answered_at: string;
+    mistakes?: { q: number; given: string | null }[];
+  }[];
   thefts: {
     thief: string | null;
     thief_avatar?: string | null;
@@ -19,6 +25,9 @@ interface Overview {
     stolen_at: string;
   }[];
 }
+
+// Libellés courts des 5 questions, dans l'ordre du quiz (voir QuizModal)
+const QUESTION_LABELS = ['Rencontre', 'Demande en mariage', 'Le chien', "L'adresse", 'Réponse à la commune'];
 
 const time = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
@@ -87,9 +96,21 @@ export const QuizOverview: React.FC = () => {
               ) : (
                 <ul className="space-y-1.5">
                   {g.list.map((p, i) => (
-                    <li key={i} className="flex items-start justify-between gap-2 text-sm">
-                      <PlayerChip name={p.name} avatar={p.avatar} />
-                      <span className="shrink-0 text-[11px] text-slate-500 tabular-nums mt-0.5">{time(p.answered_at)}</span>
+                    <li key={i} className="text-sm">
+                      <div className="flex items-start justify-between gap-2">
+                        <PlayerChip name={p.name} avatar={p.avatar} />
+                        <span className="shrink-0 text-[11px] text-slate-500 tabular-nums mt-0.5">{time(p.answered_at)}</span>
+                      </div>
+                      {!p.success && p.mistakes && p.mistakes.length > 0 && (
+                        <ul className="ml-6 mt-0.5 space-y-0.5">
+                          {p.mistakes.map((m) => (
+                            <li key={m.q} className="text-xs text-slate-400">
+                              {QUESTION_LABELS[m.q] ?? `Question ${m.q + 1}`} :{' '}
+                              <span className="font-semibold text-rose-300">{m.given ?? 'pas de réponse'}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   ))}
                 </ul>
