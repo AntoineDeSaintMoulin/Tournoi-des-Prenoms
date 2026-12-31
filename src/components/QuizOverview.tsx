@@ -2,20 +2,39 @@ import React, { useEffect, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { supabase } from '../lib/supabase';
 import { formatPoints } from '../utils/odds';
+import { Avatar } from './Avatar';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 interface Overview {
   attempts: number;
   successes: number;
-  thefts: { thief: string | null; victim: string | null; amount: number; stolen_at: string }[];
+  // Fourni par la base une fois supabase/quiz_suivi.sql collé
+  players?: { name: string; avatar: string | null; success: boolean; answered_at: string }[];
+  thefts: {
+    thief: string | null;
+    thief_avatar?: string | null;
+    victim: string | null;
+    victim_avatar?: string | null;
+    amount: number;
+    stolen_at: string;
+  }[];
 }
 
 const time = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
+const PlayerChip: React.FC<{ name: string; avatar?: string | null }> = ({ name, avatar }) => (
+  <span className="inline-flex items-start gap-1.5 min-w-0">
+    {avatar !== undefined && <Avatar avatar={avatar ?? ''} name={name} className="w-5 h-5 shrink-0 mt-0.5" />}
+    <strong className="text-white break-words [overflow-wrap:anywhere]">{name}</strong>
+  </span>
+);
+
 /** Espace Parents : bilan du quiz des 8es et liste des vols (n'apparaît qu'une fois le quiz commencé) */
 export const QuizOverview: React.FC = () => {
   const { users, bets } = useTournament();
   const [data, setData] = useState<Overview | null>(null);
+  const [showPlayers, setShowPlayers] = useState(false);
 
   // Rafraîchi à chaque changement de soldes ou de paris (un vol modifie deux soldes)
   useEffect(() => {
@@ -30,27 +49,71 @@ export const QuizOverview: React.FC = () => {
 
   if (!data || data.attempts === 0) return null;
 
+  const players = data.players;
+  const failed = players?.filter((p) => !p.success) ?? [];
+  const succeeded = players?.filter((p) => p.success) ?? [];
+
   return (
     <div className="bg-slate-900 border border-amber-500/30 rounded-3xl p-4 sm:p-6 shadow-xl space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-black text-white">🦹 Quiz des 8es et vols</h3>
-        <span className="text-xs text-slate-400">
-          {data.successes}/{data.attempts} sans faute
-        </span>
+        {players ? (
+          <button
+            type="button"
+            onClick={() => setShowPlayers((v) => !v)}
+            aria-expanded={showPlayers}
+            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+          >
+            {data.successes}/{data.attempts} sans faute
+            {showPlayers ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        ) : (
+          <span className="text-xs text-slate-400">
+            {data.successes}/{data.attempts} sans faute
+          </span>
+        )}
       </div>
+
+      {showPlayers && players && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            { title: `❌ Raté (${failed.length})`, list: failed, tone: 'text-rose-300' },
+            { title: `✅ Sans faute (${succeeded.length})`, list: succeeded, tone: 'text-emerald-300' },
+          ].map((g) => (
+            <div key={g.title} className="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+              <div className={`text-xs font-black mb-2 ${g.tone}`}>{g.title}</div>
+              {g.list.length === 0 ? (
+                <p className="text-xs text-slate-500 italic">Personne.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {g.list.map((p, i) => (
+                    <li key={i} className="flex items-start justify-between gap-2 text-sm">
+                      <PlayerChip name={p.name} avatar={p.avatar} />
+                      <span className="shrink-0 text-[11px] text-slate-500 tabular-nums mt-0.5">{time(p.answered_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {data.thefts.length === 0 ? (
         <p className="text-sm text-slate-500 italic">Aucun vol pour l'instant.</p>
       ) : (
         <ul className="space-y-1.5">
           {data.thefts.map((t, i) => (
-            <li key={i} className="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm">
-              <span className="text-slate-500 text-xs tabular-nums">{time(t.stolen_at)}</span>
-              <span className="flex-1 min-w-0 truncate">
-                <strong className="text-white">{t.thief ?? 'Compte supprimé'}</strong>
-                <span className="text-slate-400"> a volé </span>
-                <strong className="text-white">{t.victim ?? 'Compte supprimé'}</strong>
-              </span>
-              <span className="shrink-0 font-black text-amber-300">{formatPoints(Number(t.amount))}</span>
+            <li key={i} className="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-slate-500 text-xs tabular-nums">{time(t.stolen_at)}</span>
+                <span className="font-black text-amber-300">{formatPoints(Number(t.amount))}</span>
+              </div>
+              <div className="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+                <PlayerChip name={t.thief ?? 'Compte supprimé'} avatar={t.thief_avatar} />
+                <span className="text-slate-400">a volé</span>
+                <PlayerChip name={t.victim ?? 'Compte supprimé'} avatar={t.victim_avatar} />
+              </div>
             </li>
           ))}
         </ul>
